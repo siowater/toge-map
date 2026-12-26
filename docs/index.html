@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>峠マップ | GPX・KML 高低図</title>
+<meta name="theme-color" content="#056ab0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="峠マップ">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/ol.css"><link rel="stylesheet" href="style.css">
+<body>
+<main>
+<header>
+<h1><svg viewBox="0 0 46 34" width="44" aria-hidden="true"><path fill="#72af18" d="M0 29 15 6 31 29Z"/><path stroke="white" stroke-width="2" fill="#0863ad" d="M8 30 29 1 47 30Z"/><path fill="none" stroke="white" stroke-width="3" d="M20 31Q36 26 26 23T30 14"/></svg>峠マップ</h1>
+<button id="open"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19V5H9L12 8H21V11M3 19L6 11H23L20 19Z"/></svg>GPX / KML</button>
+<input type="file" id="file" hidden accept=".gpx,.kml,application/vnd.google-earth.kml+xml,application/gpx+xml,application/xml,text/xml">
+<button id="saved">マイルート</button>
+<button id="help" aria-label="使い方">?</button>
+</header>
+<div class="title"><strong id="name"></strong><small id="badge">サンプル・標高は仮</small><span id="length"></span></div>
+<div id="map"></div>
+<section>
+<div id="split" role="separator" tabindex="0" aria-label="地図と標高グラフの高さを調整"></div>
+<div class="tools"><div class="mode"><button id="trace" aria-pressed="false">なぞる</button><button id="range" aria-pressed="true">区間選択</button></div><button id="colors" aria-pressed="false">勾配色</button><button id="zoomout">全幅</button><button id="reset">選択解除</button></div>
+<div id="legend" hidden><span>下り</span><span>0〜</span><span>3〜</span><span>5〜</span><span>8〜</span><span>12%〜</span></div>
+<div class="readout"><strong>標高グラフ</strong><output id="position"></output><small id="source"></small></div>
+<div id="profile"></div>
+<div id="guide" aria-live="polite"></div>
+<div class="stats"><div><span id="distanceLabel">全長</span><b id="distance"></b> km</div><div>標高差<b id="height"></b> m</div><div>平均勾配<b id="grade"></b> %</div><div>最大勾配<small> 100m</small><b id="max"></b> %</div></div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog><form method="dialog"><button>閉じる</button></form><h2>峠マップの使い方</h2>
+<p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイルート」で保存を選んだファイルだけ、この端末のブラウザに残ります。別の端末やメンバーには共有されません。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
+<p>「区間選択」で坂の入口から頂上までドラッグします。2点タップでも選べます。「なぞる」では赤い印だけが動きます。地図とグラフの境界を上下に動かすと高さが変わります。</p>
+<p>グラフは2本指で拡大・移動できます。PCはホイールで拡大。「全幅」で戻ります。勾配色は100mを目安に計算し、灰色は標高不明です。最大勾配は選択内で最も勾配が大きい連続100mの値です。100m未満なら「—」です。</p>
+<p>地図と標高の取得時に対象地域のタイルを国土地理院にリクエストします。補完標高は国土地理院の標高タイル（DEM10B）を加工した地表の推定値で、トンネルや橋では道路と異なります。</p>
+<p>iPhoneでは配信先をSafariで開き、共有 → ホーム画面に追加 → ウェブアプリとして開く → 追加で登録します。</p>
+<p>平均勾配は両端の標高差 ÷ ルートに沿った水平距離 × 100。途中の上り下りは相殺します。補完できない区間では一部の数値を表示できません。分断された記録間の空白は距離に含めません。</p>
+<p>地図の「北が上」を押すと、自由回転、進行方向が上、北が上の順に切り替わります。追従は位置情報の許可が必要です。画面を開いている間、約5秒を目安に更新します。操作は停車中にお願いします。</p>
+<p>背景地図　<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a><br>サンプル経路　© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>（ODbL） / OSRM。標高は架空です。走行案内には使えません。</p>
+<button id="demo">サンプルに戻る</button></dialog>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js"></script><script src="profile.js"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="routes.js"></script><script src="app.js"></script>
+</body></html>
+
+
+
+
+
