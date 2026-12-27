@@ -228,7 +228,78 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     const [w,h]=map.getSize()
     if(pixel[0]<14||pixel[0]>w-14||pixel[1]<14||pixel[1]>h-14)view.setCenter(coord)
   }
+  const spotLayer=document.createElement('div')
+  spotLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2'
+  host.append(spotLayer)
+  let spots=[],selectSpot,countSpots,spotPicker=null,lastTransform='',lastCounts=''
+  function setSpots(items,onSelect,onCount){
+    spotLayer.replaceChildren()
+    spots=items.map(item=>({item,coord:project(item)}))
+      .sort((a,b)=>Number(b.item.manual)-Number(a.item.manual))
+    selectSpot=onSelect
+    countSpots=onCount
+    lastTransform=lastCounts=''
+    map.render()
+  }
+  map.on('postrender',event=>{
+    const frame=event.frameState
+    if(!frame||(!countSpots&&!spots.length))return
+    const [w,h]=frame.size
+    const transform=[w,h,...frame.coordinateToPixelTransform].join(',')
+    if(transform===lastTransform)return
+    lastTransform=transform
+    const limit=Math.max(4,Math.min(36,Math.floor(w*h/8500)))
+    const inside=[]
+
+    for(const spot of spots){
+      const [x,y]=map.getPixelFromCoordinate(spot.coord)
+      if(x>=0&&x<w&&y>=0&&y<h){
+
+        inside.push({spot,x,y})
+      }else spot.button?.remove()
+    }
+    const occupied=[]
+    for(const {spot,x,y} of inside){
+      if(occupied.length>=limit||(!spot.item.manual&&inside.length>limit)||
+         occupied.some(p=>Math.abs(x-p.x)<32&&Math.abs(y-p.y)<32)){
+        spot.button?.remove()
+        continue
+      }
+      occupied.push({x,y})
+      if(!spot.button){
+        const button=window.spotButton(spot.item)
+        button.type='button'
+        button.style.position='absolute'
+        button.style.pointerEvents='auto'
+        button.onclick=()=>selectSpot(spot.item)
+        spot.button=button
+      }
+      const button=spot.button
+      button.style.left=(x-14)+'px'
+      button.style.top=(y-(y>40?36:14))+'px'
+      button.classList.toggle('raised',y>40)
+      if(!button.parentNode)spotLayer.append(button)
+    }
+    const counts=[occupied.length,inside.length,limit]
+    if(counts.join(',')!==lastCounts){
+      lastCounts=counts.join(',')
+      countSpots?.(...counts)
+    }
+  })
+  function pickSpot(callback){
+    if(callback)stop()
+    spotPicker=callback
+    spotLayer.inert=!!callback
+    map.getViewport().style.cursor=callback?'crosshair':''
+  }
   map.on('singleclick',event=>{
+    if(spotPicker){
+      const callback=spotPicker
+      pickSpot(null)
+      const [lon,lat]=ol.proj.toLonLat(event.coordinate)
+      callback({lat,lon})
+      return
+    }
     const distance=nearest(event.coordinate,view.getResolution()*22)
     if(distance!=null){stop();onPick(distance)}
   })
@@ -268,6 +339,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
       },error=>{
         if(token!==revision)return
         stop()
+        onLocation(undefined)
         notify(error.code===1?'位置情報の利用をブラウザで許可してください':'現在地を取得できません。屋外でもう一度お試しください')
       },{enableHighAccuracy:true,maximumAge:0,timeout:12000})
     }
@@ -276,6 +348,5 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   btn('here').onclick=()=>locate(false)
   follow.onclick=()=>following?stop():locate(true)
   map.on('pointerdrag',()=>{if(following){stop();notify('地図の操作により追従を解除しました')}})
-  return {setRoute,show,inspect,setColors}
+  return {setRoute,show,inspect,setColors,setSpots,pickSpot}
 }
-

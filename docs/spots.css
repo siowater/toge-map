@@ -1,0 +1,52 @@
+.spotsBar{display:flex;align-items:center;gap:6px;padding:4px 10px;justify-content:space-between;background:#f5fbff}
+.spotsBar button{font-size:13px;padding:7px 10px;white-space:nowrap}
+#spotTotal{font: bold 12px Arial;background:#e0f0ff;padding:2px 4px;border-radius:4px}
+#density{color:#456176;font-size:12px;text-align:center}
+#addSpot,#pointSave,#lookup{background:#0869a9;color:white;border-color:#075891}
+#spotStrip{position:relative;height:30px;margin:0 8px}
+.spotPin{padding:0;width:28px;height:28px;border:2px solid white;box-shadow:0 1px 4px #1237;border-radius:50%;display:grid;place-items:center;touch-action:manipulation}
+.spotSymbol{color:white;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none}
+.spotSymbol.drink{background:#0675c2}
+.spotSymbol.shop{background:#008467}
+.spotSymbol.toilet{background:#7850ac}
+.spotSymbol.note{background:#b74716}
+.spotPin.personal{outline:2px solid #ff9b18}
+.spotPin svg{pointer-events:none}
+.spotPanel{width:450px;max-height:90dvh;padding:18px}
+.spotPanel p{font-size:13px;color:#43596b;clear:both;overflow-wrap:anywhere}
+.spotPanel h2{margin:6px 0 15px}
+.spotPanel button{min-height:39px}
+#lookup{width:100%}
+#categories{display:flex;gap:4px}
+#categories button{flex:1;padding:5px 0;font-size:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;border-radius:6px}
+#categories button[aria-pressed=true]{background:#eef7ff}
+#categories button[aria-pressed=false]{filter:grayscale(1);opacity:.65}
+#categories .spotSymbol{width:20px;height:20px}
+#placeList{max-height:36dvh;overflow-y:auto;margin-bottom:8px}
+#placeList button{display:flex;width:100%;align-items:center;gap:8px;border:none;border-radius:0;border-top:1px solid #d5e4eb;text-align:left;padding:9px 4px;color:#16364e;overflow-wrap:anywhere}
+#placeList small{margin-left:auto;white-space:nowrap;color:#356481}
+#pointForm{float:none}
+#pointForm label{display:block;font-weight:bold;margin:12px 0}
+#pointForm input,#pointForm select,#pointForm textarea{width:100%;display:block;padding:9px;font:16px system-ui;border:1px solid #97b5cc;background:white;color:#16364e;border-radius:5px;margin-top:4px}
+#pointDelete,#pointError{color:#ae381a}
+#pointSave{width:65%}
+#pointInfo{overflow-wrap:anywhere}
+@media(max-width:370px){.spotsBar{padding:4px 6px}.spotsBar button{padding:7px;font-size:12px}#density{font-size:11px}}
+@media(max-height:690px){.spotsBar{padding:2px 6px}#profile{height:97px}}
+
+#map .spotPin.raised:after{content:"";position:absolute;top:25px;border:5px solid transparent;border-top:7px solid #16364e;pointer-events:none}
+
+.spotSymbol.photo{background:#354d74}
+.spotSymbol.meeting{background:#9f3878}
+.spotSymbol.meal{background:#b46006}
+.spotSymbol.warning{background:#c2312b}
+#kindPreview{display:flex;align-items:center;gap:7px;color:#365576;font-size:13px}
+#ahead{background:#f5fbff;padding:1px 10px 4px}
+.gpsLine{display:flex;justify-content:space-between;color:#335878;font-size:12px;padding:2px 0 4px}
+#remaining{display:flex;gap:4px}
+#remaining button{background:white;display:grid;grid-template-columns:auto 1fr;flex:1;align-items:center;padding:4px;font-weight:normal;font-size:11px;gap:1px 3px;color:#194365}
+#remaining button:disabled{opacity:.62}
+#remaining .spotSymbol{grid-row:span 2}
+#remaining strong{font-size:14px}
+#toSpot:not(:empty){font-weight:bold;background:#eaf6ff;color:#065483;padding:8px}
+@media(max-width:360px){#remaining strong{font-size:12px}#ahead{padding:0 5px 3px}}

@@ -20,6 +20,34 @@
     let left, width, top, bottom, x, y, ratio, drag;
     let startD = 0, span = 0, rangeMode = false, colors = false, pinch;
     const pointers = new Map();
+    const strip = document.getElementById('spotStrip');
+    let spots = [], selectSpot, reportCount;
+    function drawSpots() {
+      if (!strip || !x) return;
+      const spacing = 32;
+      const limit = Math.max(1, Math.floor(width / 22));
+      const visible = spots.filter(p => p.d >= startD && p.d <= startD + span);
+      const selected = [];
+      // Reserve the exact chart positions of manual points before adding automatic ones.
+      for (const manual of [true, false]) {
+        if (!manual && visible.length > limit) break;
+        for (const item of visible) {
+          if (selected.length >= limit) break;
+          if (Boolean(item.manual) !== manual) continue;
+          const col = x(item.d);
+          if (selected.every(p => Math.abs(p.col - col) >= spacing)) selected.push({item, col});
+        }
+      }
+      const buttons = selected.sort((a, b) => a.col - b.col).map(({item, col}) => {
+        const button = window.spotButton(item);
+        button.type = 'button';
+        Object.assign(button.style, {position:'absolute', left:(col - 14) + 'px', top:'1px'});
+        button.addEventListener('click', () => selectSpot?.(item));
+        return button;
+      });
+      strip.replaceChildren(...buttons);
+      reportCount?.(buttons.length, visible.length, limit);
+    }
     function drawBase() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
@@ -121,6 +149,7 @@
         last = p;
       }
       finish();
+      drawSpots();
       drawOverlay();
     }
 
@@ -243,6 +272,12 @@
     };
     new ResizeObserver(drawBase).observe(host);
     return {
+      setSpots(items, onSelect, onCount) {
+        spots = [...items];
+        selectSpot = onSelect;
+        reportCount = onCount;
+        drawSpots();
+      },
       setRangeMode(value) { rangeMode = value; },
       resetZoom() { startD = 0; span = total; drawBase(); },
       setColors(value) { colors = value; drawBase(); },
@@ -266,4 +301,3 @@
     };
   };
 })();
-

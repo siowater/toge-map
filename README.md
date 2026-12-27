@@ -11,3 +11,11 @@ GPX・KMLのルートを地図と標高グラフで確認し、選んだ区間�
 - 地図・標高は[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)を使用し、欠損標高はDEM10Bを加工して補完します。
 - サンプル経路は © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL） / OSRM。
 - 地図表示には[OpenLayers](docs/vendor/LICENSE.md)を使用しています。
+
+## 補給・地点
+
+「周辺施設を検索」を押すと、コース付近の検索範囲をOverpass APIに送り、[OpenStreetMap](https://www.openstreetmap.org/copyright)（© OpenStreetMap contributors、ODbL）に登録された自販機・トイレ・コンビニを調べます。サンプルには取得済み施設を使用しています。施設の登録漏れ・撤去・利用制限に注意してください。
+
+「現在地」または「追従」で、次の各施設の最寄りコース地点までの距離を確認できます。経路の順方向で計算し、寄り道は含みません。施設のボタンを押すと標高差や平均勾配も確認できます。往復・交差区間では測位地点の取り違えが起きる場合があります。
+
+「地点追加」で地図をタップし、メモ・撮影ポイント・集合場所・食事場所・自販機・コンビニ・トイレ・注意情報を登録できます。地点はこの端末のブラウザに経路ごとに保存され、他の人には共有されません。

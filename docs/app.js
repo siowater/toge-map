@@ -9,6 +9,10 @@ function notify(msg){
   timer=setTimeout(()=>el('toast').hidden=true,4000)
 }
 const mapView=createRideMap(pick,notify,d=>{
+  gpsD=d
+  gpsTime=new Date().toTimeString().slice(0,5)
+  showAhead()
+  if(d===undefined)return
   cursor=d==null?null:at(d)
   render()
 })
@@ -98,6 +102,8 @@ function loadRoute(list,name,demo=false){
   mapView.setRoute(points)
   profile.setRoute(points)
   cursor=at(demo?d*.37:0)
+  gpsD=undefined
+  spots.load(list,demo)
   a=b=null
   render()
   if(list.some(p=>p.ele==null))supplement(list,request.signal)
@@ -116,6 +122,7 @@ async function supplement(list,signal){
   for(const p of [a,b,cursor])if(p)p.ele=at(p.d).ele
   mapView.setColors(colored)
   profile.setColors(colored)
+  showAhead()
   render()
 }
 function at(d){
@@ -198,7 +205,50 @@ function demo(){
   currentFile=null
   loadRoute(sample.map(([lon,lat,ele])=>({lon,lat,ele,seg:0})),'奥多摩駅 〜 柳沢峠',true)
 }
+let gpsD,gpsTime,facilities=[]
+const remainingText=m=>m<1000?Math.round(m)+' m':km(m)+' km'
+function showAhead(){
+  const box=el('ahead'),row=el('remaining')
+  box.hidden=gpsD===undefined
+  row.replaceChildren()
+  if(box.hidden)return
+  el('gpsLabel').textContent=gpsTime+' 測位'
+  el('gpsHint').textContent=gpsD===null?'コースから離れています':'次の施設まで（寄り道を除く）'
+  if(gpsD===null)return
+  const kinds=['drink','toilet','shop']
+  const candidates=facilities.filter(p=>kinds.includes(p.type))
+  if(!candidates.length){
+    el('gpsHint').textContent='「補給・地点」から施設を検索'
+    return
+  }
+  nextStops(candidates,gpsD,at).forEach((info,i)=>{
+    const button=document.createElement('button'),type=kinds[i]
+    const label=document.createElement('span'),dist=document.createElement('strong')
+    label.textContent=spotKinds[type]
+    dist.textContent=info?remainingText(info.remaining):'—'
+    button.append(spotSymbol(type),label,dist)
+    button.disabled=!info
+    if(info)button.onclick=()=>spots.select(info.item)
+    row.append(button)
+  })
+}
+const spots=createSpots(mapView,profile,item=>{
+  cursor=at(item.d)
+  mapView.inspect(item)
+  const line=el('toSpot')
+  line.textContent=''
+  if(Number.isFinite(gpsD)&&item.d>=gpsD){
+    const from=at(gpsD),len=item.d-gpsD
+    const parts=['測位地点から '+remainingText(len)]
+    if(from.seg===cursor.seg&&from.ele!=null&&cursor.ele!=null){
+      const dh=cursor.ele-from.ele
+      parts.push('標高差 '+signed(dh,0)+' m')
+      if(len>=10)parts.push('平均勾配 '+signed(100*dh/len,1)+'%')
+    }
+    line.textContent=parts.join(' ／ ')
+  }
+  render()
+},items=>{facilities=items;showAhead()})
 el('demo').onclick=()=>{dialog.close();demo()}
 demo()
 createRoutes(()=>currentFile,openFile,notify)
-
