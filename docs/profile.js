@@ -16,7 +16,7 @@
     canvas.setAttribute('aria-valuemin', '0');
     host.replaceChildren(canvas);
 
-    let footage = null;
+    let footage = null, scrub = null;
     let points = [], total = 0, cursor = null, a = null, b = null;
     let left, width, top, bottom, x, y, ratio, drag;
     let startD = 0, span = 0, rangeMode = false, colors = false, pinch;
@@ -200,7 +200,7 @@
           ctx.fillText(tag, col, 12 + offset);
         }
       }
-      if (!footage || (cursor?.d!==footage.start && cursor?.d!==footage.end)) mark(cursor);
+      if (scrub || !footage || (cursor?.d!==footage.start && cursor?.d!==footage.end)) mark(cursor);
       mark(a, 'A');
       mark(b, 'B', a && b && Math.abs(x(a.d) - x(b.d)) < 21 ? 21 : 0);
       canvas.setAttribute('aria-valuenow', String(Math.round(cursor?.d || 0)));
@@ -234,23 +234,32 @@
         zoom(distance(e), fraction(e.clientX), span * Math.exp(clamp(e.deltaY * unit / 400, -1, 1)));
       }
     }, {passive:false});
+    // Consume chart drags so a browser fling cannot swallow the next button tap.
+    canvas.addEventListener('touchmove', e => {
+      if (e.cancelable && pointers.size) e.preventDefault();
+    }, {passive:false});
     canvas.onpointerdown = e => {
       if (e.button !== 0 || !total || pointers.size >= 2) return;
       pointers.set(e.pointerId, e);
       canvas.setPointerCapture(e.pointerId);
       if (pointers.size === 2) {
+        scrub?.(null,'cancel');
         const {gap, offset} = pair();
         pinch = {gap, span, anchor:startD + span * offset};
         drag = null;
         return;
       }
       drag = {id:e.pointerId, x:e.clientX, y:e.clientY, moved:false, d:distance(e)};
-      if (e.pointerType !== 'touch') onMove(drag.d);
+      if (!scrub && e.pointerType !== 'touch') onMove(drag.d);
     };
     function updateDrag(e, released) {
       if (drag?.id !== e.pointerId) return;
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
       const d = distance(e);
+      if (scrub) {
+        if (drag.moved || released) scrub(d, released ? 'end' : 'move');
+        return;
+      }
       if (drag.moved) {
         if (rangeMode && onRange) onRange(drag.d, d);
         else onMove(d);
@@ -270,6 +279,7 @@
     canvas.onpointerup = canvas.onlostpointercapture = canvas.onpointercancel = e => {
       if (!pointers.delete(e.pointerId)) return;
       if (e.type === 'pointerup') updateDrag(e, true);
+      else if (drag) scrub?.(null,'cancel');
       pinch = drag = null;
     };
     canvas.onkeydown = e => {
@@ -277,7 +287,7 @@
       const d = cursor?.d || 0;
       if (e.key === 'Enter' || e.key === ' ') onTap(d);
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-        onMove(clamp(d + (e.key === 'ArrowLeft' ? -1 : 1) * span / width, 0, total));
+        (scrub || onMove)(clamp(d + (e.key === 'ArrowLeft' ? -1 : 1) * span / width, 0, total));
       else return;
       e.preventDefault();
     };
@@ -288,6 +298,10 @@
         selectSpot = onSelect;
         reportCount = onCount;
         drawSpots();
+      },
+      setScrub(fn) { scrub = fn; drag = pinch = null; pointers.clear(); },
+      followClip(d) {
+        if (span && !pointers.size && (d < startD || d > startD + span)) zoom(d,.35,span);
       },
       clip(range) { footage = range; drawOverlay(); },
       focusClip() {

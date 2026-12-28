@@ -141,6 +141,7 @@ function at(d){
   return {d,lat:mix('lat'),lon:mix('lon'),ele:p.ele==null||q.ele==null?null:mix('ele'),seg:p.seg}
 }
 function pick(d){
+  if(clips.seek(d))return
   cursor=at(d)
   if(!rangeMode){render();return}
   if(!a||b){a=cursor;b=null}
@@ -156,6 +157,12 @@ function render(){
   clips.selection(a,b)
   el('reset').disabled=!a
   el('position').textContent=cursor?km(cursor.d)+' km ／ '+(cursor.ele==null?'—':Math.round(cursor.ele))+' m':'コースから離れています'
+  const hint=clips.hint()
+  if(hint){
+    // Only the cursor changes during playback. Avoid recalculating the entire route's maximum grade.
+    if(el('guide').textContent!==hint)el('guide').textContent=hint
+    return
+  }
   el('guide').textContent=b?'A '+km(a.d)+' km　→　B '+km(b.d)+' km':a?'A '+km(a.d)+' km　次にもう1点をタップ':rangeMode?'坂の入口から頂上までドラッグ、または2点をタップ':'グラフをなぞって地図上の位置を確認'
   const start=b?a:points[0],end=b||points.at(-1)
   const len=end.d-start.d,dh=end.ele-start.ele
@@ -261,6 +268,7 @@ const clips=createClips(mapView,profile,()=>points,()=>{
 },d=>{
   a=b=null
   cursor=at(d)
+  if(clips.hint())mapView.inspect(cursor)
   render()
 })
 const album=createPhotoAlbum(mapView,spots,p=>{

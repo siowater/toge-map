@@ -88,10 +88,10 @@
   }
 
   // Interpolate both endpoints within one uninterrupted, unambiguous track.
-  function match(points,startMs,durationSec) {
+  function locate(points,startMs,durationSec) {
     if(!Number.isFinite(startMs) || !Number.isFinite(durationSec) || durationSec<=0) return null
     const stopMs = startMs+durationSec*1000
-    let start = null, result = null
+    let start = null, result = null, first
     for(let i=1;i<points.length;i++) {
       const a = points[i-1], b = points[i], dt = b.time-a.time
       // A clock reversal can make a later edge appear to cover the same start.
@@ -103,15 +103,55 @@
         continue
       }
       const at = ms => a.d+(b.d-a.d)*((ms-a.time)/dt)
-      if(a.time<=startMs && startMs<b.time) start = at(startMs)
+      if(a.time<=startMs && startMs<b.time) {
+        start = at(startMs)
+        first = i
+      }
       if(start!==null && stopMs<=b.time) {
         const end = at(stopMs)
         if(result || end<=start) return null
-        result = {start,end}
+        result = {start,end,first,last:i}
         start = null
       }
     }
     return result
   }
-  window.rideTime = {read,match}
+  function match(points,startMs,durationSec) {
+    const clip = locate(points,startMs,durationSec)
+    return clip && {start:clip.start,end:clip.end}
+  }
+
+  // Build only once per clip. Both playback and scrubbing use a binary search.
+  function timeline(points,range,startMs,durationSec) {
+    if(!Number.isFinite(durationSec) || durationSec<=0 ||
+      !Number.isFinite(range?.start) || !Number.isFinite(range.end) || range.start>=range.end) return null
+    const times = [0], distances = [range.start]
+    if(startMs!=null) {
+      const clip = locate(points,startMs,durationSec)
+      if(!clip || clip.start!==range.start || clip.end!==range.end) return null
+      for(let i=clip.first;i<clip.last;i++) {
+        times.push((points[i].time-startMs)/1000)
+        distances.push(points[i].d)
+      }
+    }
+    times.push(durationSec)
+    distances.push(range.end)
+    function interpolate(x,y,value) {
+      let lo=0, hi=x.length-1
+      if(value>=x[hi]) return y[hi]
+      if(!(value>x[0])) return y[0]
+      // At a stop, seek to the first frame at that location.
+      while(hi-lo>1) {
+        const mid=(hi+lo)>>1
+        if(x[mid]<value) lo=mid
+        else hi=mid
+      }
+      return y[lo]+(y[hi]-y[lo])*((value-x[lo])/(x[hi]-x[lo]))
+    }
+    return {
+      distance:sec=>interpolate(times,distances,sec),
+      seconds:d=>interpolate(distances,times,d)
+    }
+  }
+  window.rideTime = {read,match,timeline}
 })()

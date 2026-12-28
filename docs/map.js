@@ -192,6 +192,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   function focusClip(){
     if(footage.getSource().isEmpty())return
     stop()
+    map.updateSize()
     view.fit(footage.getSource().getExtent(),{padding:[58,56,54,56],maxZoom:19})
   }
   function setRoute(list){
@@ -216,7 +217,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
       lastB=b
     }
     pins.getSource().clear()
-    if(cursor&&cursor.d!==clipStart&&cursor.d!==clipEnd&&cursor.d!==a?.d&&cursor.d!==b?.d)pin(pins,cursor,'#ef3027')
+    if(cursor&&(syncing || (cursor.d!==clipStart&&cursor.d!==clipEnd))&&cursor.d!==a?.d&&cursor.d!==b?.d)pin(pins,cursor,'#ef3027')
   }
   view.on('change:resolution',()=>{
     if(lastA&&lastB&&Math.floor(view.getZoom())!==detail){
@@ -240,12 +241,19 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     return distance
   }
   function inspect(cursor){
-    stop()
+    if(!syncing)stop()
     if(!cursor)return
     const coord=project(cursor),pixel=map.getPixelFromCoordinate(coord)
     if(!pixel)return
     const [w,h]=map.getSize()
     if(pixel[0]<14||pixel[0]>w-14||pixel[1]<14||pixel[1]>h-14)view.setCenter(coord)
+  }
+  let syncing=false
+  function setSync(value){
+    syncing=value
+    spotLayer.hidden=value
+    if(value)stop()
+    map.updateSize()
   }
   const spotLayer=document.createElement('div')
   spotLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2'
@@ -367,5 +375,5 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   btn('here').onclick=()=>locate(false)
   follow.onclick=()=>following?stop():locate(true)
   map.on('pointerdrag',()=>{if(following){stop();notify('地図の操作により追従を解除しました')}})
-  return {clip,focusClip,setRoute,show,inspect,setColors,setSpots,pickSpot}
+  return {setSync,clip,focusClip,setRoute,show,inspect,setColors,setSpots,pickSpot}
 }

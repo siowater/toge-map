@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/ol.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="spots.css?v=gpx1">
-<link rel="stylesheet" href="photos.css?v=media1"><link rel="stylesheet" href="video.css"><link rel="stylesheet" href="mypage.css">
+<link rel="stylesheet" href="photos.css?v=media1"><link rel="stylesheet" href="video.css?v=sync1"><link rel="stylesheet" href="mypage.css">
 <body>
 <main>
 <header>
@@ -19,6 +19,7 @@
 </header>
 <div class="title"><strong id="name"></strong><small id="badge">サンプル・標高は仮</small><span id="length"></span><button id="photos" aria-label="ライド写真・動画"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>写真・動画<span id="photoCount"></span></button></div>
 <div id="map"></div>
+<div id="videoDock" hidden></div>
 <section>
 <div id="photoPicking" hidden>コースから500m以内をタップ<button id="cancelPhoto">取消</button></div>
 <div class="spotsBar">
@@ -30,7 +31,7 @@
 <div id="remaining"></div>
 </div>
 <div id="videoBar" hidden>
-<button id="videoPlay"></button><button id="videoFocus">区間を拡大</button>
+<button id="videoPlay"></button><button id="videoFocus">区間を拡大</button><button id="videoToggle" hidden>地図のみ</button>
 </div>
 <div id="videoPicking" hidden><span>グラフで撮影区間を選択</span><button id="videoCancel">戻る</button><button id="videoConfirm" disabled>決定</button></div>
 <div id="split" role="separator" tabindex="0" aria-label="地図と標高グラフの高さを調整"></div>
@@ -46,7 +47,7 @@
 <dialog><form method="dialog"><button>閉じる</button></form><h2>峠マップの使い方</h2>
 <p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイページ」の「この端末」で保存を選んだファイルだけ、この端末のブラウザに残ります。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
 <p>「写真・動画」でアルバムを開きます。コースから500m以内のGPS付き写真は地図上の撮影位置と最寄りのコース地点に表示します。位置が不明なときは写真を開いて地図をタップして指定できます。写真とそのコメントはこのブラウザ内だけに保存され、GPXとバックアップには入りません。ルートを削除しても写真は残ります。同じ経路のファイルを開くと再表示できます。</p>
-<p>動画を選ぶと、動画の日時と長さを走行GPXの記録時刻に照合します。「撮影区間を表示」で地図とグラフに紫色の区間を表示します。計画ルートや編集済み動画は「グラフで区間を選ぶ」で2点を指定し「決定」を押してください。動画は1本ずつ、ルートを開いている間だけ利用します。</p>
+<p>動画を選ぶと、動画の日時と長さを走行GPXの記録時刻に照合します。「撮影区間を表示」で地図とグラフに紫色の区間を表示します。動画を再生すると赤い印が動き、グラフをなぞると再生位置を変更できます。「地図のみ」で通常の区間選択に戻ります。手動指定の場合は一定速度で位置を推定します。計画ルートや編集済み動画は「グラフで区間を選ぶ」で2点を指定し「決定」を押してください。動画は1本ずつ、ルートを開いている間だけ利用します。</p>
 <p>「補給・地点」からコース沿いを検索できます。混雑時は自動取得のアイコンを隠します。地図・グラフをそれぞれ拡大するか、一覧から選んでください。「地点追加」で地図をタップすると、自分の地点をコース別にこのブラウザに保存します。マイページからファイルを削除しても地点は残り、同じ経路を開くと再表示されます。</p><p>「現在地」で測位すると、自販機・トイレ・コンビニごとに次の地点までの距離が出ます。「追従」で更新します。GPX・KMLの順方向に沿って最寄りのコース地点までを測り、寄り道は含みません。往復や交差では別の区間に合う場合があります。表示をオフにした種類も計算に含めます。「—」はこの先の登録・検索結果がない状態です。</p><p>「区間選択」で坂の入口から頂上までドラッグします。2点タップでも選べます。「なぞる」では赤い印だけが動きます。地図とグラフの境界を上下に動かすと高さが変わります。</p>
 <p>グラフは2本指で拡大・移動できます。PCはホイールで拡大。「全幅」で戻ります。勾配色は100mを目安に計算し、灰色は標高不明です。最大勾配は選択内で最も勾配が大きい連続100mの値です。100m未満なら「—」です。</p>
 <p>地図と標高の取得時に対象地域のタイルを国土地理院にリクエストします。補完標高は国土地理院の標高タイル（DEM10B）を加工した地表の推定値で、トンネルや橋では道路と異なります。</p>
@@ -109,7 +110,7 @@
 <dialog id="videoDialog" class="spotPanel" aria-labelledby="clipTitle">
 <form method="dialog"><button>閉じる</button></form>
 <h2 id="clipTitle">動画の撮影区間</h2>
-<video controls playsinline preload="metadata" id="clipPlayer"></video>
+<div id="clipPreview"><video controls playsinline preload="metadata" id="clipPlayer"></video></div>
 <strong id="clipName"></strong>
 <div id="clipMeta"></div>
 <p id="clipStatus" role="status"></p>
@@ -128,5 +129,5 @@
 <div id="photoActions"><button id="photoDelete">削除</button><button id="photoSave">コメントを保存</button></div>
 <p id="photoError" role="alert"></p>
 </dialog>
-<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=media1"></script><script src="profile.js?v=media1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js"></script><script src="routes.js?v=mypage1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=photos1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js"></script><script src="video.js"></script><script src="app.js?v=media1"></script>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=sync1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js"></script><script src="routes.js?v=mypage1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=photos1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=sync1"></script>
 </body></html>
