@@ -16,6 +16,7 @@
     canvas.setAttribute('aria-valuemin', '0');
     host.replaceChildren(canvas);
 
+    let footage = null;
     let points = [], total = 0, cursor = null, a = null, b = null;
     let left, width, top, bottom, x, y, ratio, drag;
     let startD = 0, span = 0, rangeMode = false, colors = false, pinch;
@@ -159,6 +160,16 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(base, 0, 0);
       ctx.scale(ratio, ratio);
+      if (footage && footage.end >= startD && footage.start <= startD + span) {
+        const u = clamp(x(footage.start),left,left+width), v = clamp(x(footage.end),left,left+width);
+        ctx.fillStyle = '#8735bf38';
+        ctx.fillRect(u,top,Math.max(2,v-u),bottom-top);
+        ctx.fillStyle = '#8735bf';
+        ctx.fillRect(u,top-8,Math.max(3,v-u),6);
+        for (const d of [footage.start,footage.end]) {
+          if (d>=startD && d<=startD+span) ctx.fillRect(x(d)-1,top-5,2,bottom-top+5);
+        }
+      }
       const red = '#dc2830', orange = '#d96300';
       if (a && b) {
         ctx.fillStyle = '#ff9b153d';
@@ -189,7 +200,7 @@
           ctx.fillText(tag, col, 12 + offset);
         }
       }
-      mark(cursor);
+      if (!footage || (cursor?.d!==footage.start && cursor?.d!==footage.end)) mark(cursor);
       mark(a, 'A');
       mark(b, 'B', a && b && Math.abs(x(a.d) - x(b.d)) < 21 ? 21 : 0);
       canvas.setAttribute('aria-valuenow', String(Math.round(cursor?.d || 0)));
@@ -277,6 +288,10 @@
         selectSpot = onSelect;
         reportCount = onCount;
         drawSpots();
+      },
+      clip(range) { footage = range; drawOverlay(); },
+      focusClip() {
+        if(footage) zoom((footage.start+footage.end)/2,.5,(footage.end-footage.start)*1.55);
       },
       setRangeMode(value) { rangeMode = value; },
       resetZoom() { startD = 0; span = total; drawBase(); },

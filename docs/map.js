@@ -30,12 +30,12 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     maxZoom:18, attributions:'出典 <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'
   })
   const layer = () => new ol.layer.Vector({source:new ol.source.Vector(),updateWhileInteracting:true})
-  const route=layer(), selection=layer(), pins=layer(), location=layer()
+  const route=layer(), selection=layer(), footage=layer(), pins=layer(), location=layer()
   const rotate = new ol.interaction.PinchRotate({threshold:0.06})
   rotate.setActive(false)
   const map = new ol.Map({
     target:host,view,
-    layers:[new ol.layer.Tile({source:tiles}),route,selection,pins,location],
+    layers:[new ol.layer.Tile({source:tiles}),route,footage,selection,pins,location],
     controls:[new ol.control.Attribution({collapsible:false})],
     interactions:ol.interaction.defaults.defaults({dragRotate:false,pinchRotate:false,doubleClickZoom:false}).extend([rotate])
   })
@@ -169,12 +169,31 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
       text:new Text({text:label,font:'bold 13px sans-serif',fill:new Fill({color:'#fff'})})
     }))
   }
-  let points=[],xy=[],lastA,lastB
+  let points=[],xy=[],lastA,lastB,clipStart,clipEnd
   function fit(){
     stop()
     if(points.length)view.fit(ol.extent.boundingExtent(xy),{padding:[48,46,48,46],maxZoom:16})
   }
   btn('fit').onclick=fit
+  function clip(lo,hi){
+    clipStart=lo?.d
+    clipEnd=hi?.d
+    footage.getSource().clear()
+    if(!lo)return
+    const path=[project(lo)]
+    for(let i=0;i<points.length;i++){
+      if(points[i].d>lo.d && points[i].d<hi.d)path.push(xy[i])
+    }
+    path.push(project(hi))
+    draw(footage,new ol.geom.LineString(path),[lineStyle('#fff',12,-2),lineStyle('#8735bf',8,-1)])
+    pin(footage,hi,'#8735bf','■')
+    pin(footage,lo,'#8735bf','▶',2)
+  }
+  function focusClip(){
+    if(footage.getSource().isEmpty())return
+    stop()
+    view.fit(footage.getSource().getExtent(),{padding:[58,56,54,56],maxZoom:19})
+  }
   function setRoute(list){
     points=list
     xy=points.map(project)
@@ -197,7 +216,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
       lastB=b
     }
     pins.getSource().clear()
-    if(cursor&&cursor.d!==a?.d&&cursor.d!==b?.d)pin(pins,cursor,'#ef3027')
+    if(cursor&&cursor.d!==clipStart&&cursor.d!==clipEnd&&cursor.d!==a?.d&&cursor.d!==b?.d)pin(pins,cursor,'#ef3027')
   }
   view.on('change:resolution',()=>{
     if(lastA&&lastB&&Math.floor(view.getZoom())!==detail){
@@ -348,5 +367,5 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   btn('here').onclick=()=>locate(false)
   follow.onclick=()=>following?stop():locate(true)
   map.on('pointerdrag',()=>{if(following){stop();notify('地図の操作により追従を解除しました')}})
-  return {setRoute,show,inspect,setColors,setSpots,pickSpot}
+  return {clip,focusClip,setRoute,show,inspect,setColors,setSpots,pickSpot}
 }

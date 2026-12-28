@@ -1,0 +1,23 @@
+#photos{display:flex;align-items:center;gap:3px;font-size:12px;padding:5px 7px;white-space:nowrap}
+#photoAlbum,#photoDetail{max-height:91dvh}
+#cameraSlot{display:block;margin-bottom:9px}
+#cameraSlot small{display:block;color:#43596b;font-size:12px;margin:6px 0;line-height:1.5}
+#photoCapture,#photoSave{background:#0569ad;color:white}
+#photoCapture{display:flex;align-items:center;justify-content:center;width:100%;gap:6px;min-height:44px}
+#photoAdd{width:100%}
+#photoGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:43dvh;overflow:auto}
+#photoGrid button{overflow:hidden;padding:0 0 6px;font-size:12px}
+#photoGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:6px}
+#photoTitle{overflow-wrap:anywhere;font-size:14px;margin-right:78px}
+#photoLarge{display:block;width:100%;max-height:40dvh;object-fit:contain;background:#102b3e;border-radius:5px;clear:both}
+#photoDetail label{display:block;margin:10px 0;font-weight:bold}
+#photoNote{display:block;width:100%;margin:4px 0;padding:8px;border-radius:5px;border:1px solid #97b5cc;font:16px system-ui}
+#photoActions,#photoPicking:not([hidden]){display:flex;justify-content:space-between;align-items:center}
+#photoPicking{background:#e6f4fc;padding:4px 10px;font-weight:bold;font-size:13px}
+#photoDelete,#photoError{color:#b02e22}
+.spotsBar[hidden]{display:none}
+.spotPin.photoPin{border-radius:6px;outline:2px solid #065897;background:white}
+.photoPin img{display:block;width:24px;height:24px;object-fit:cover;border-radius:3px}
+#albumRoute{font-weight:bold}
+#photoStatus{color:#134f77}
+@media(max-width:400px){#photos{padding:5px}.title{gap:4px}#badge{font-size:10px}}

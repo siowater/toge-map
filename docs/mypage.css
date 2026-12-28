@@ -1,0 +1,40 @@
+#routes{width:560px;max-width:94vw;max-height:92dvh;padding:16px 18px 20px;overscroll-behavior:contain}
+#routes button{min-height:40px;overflow-wrap:anywhere}
+#routes .libraryTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#routes .libraryTop h2{font-size:19px;color:#134a70}
+#routes .libraryTop form{float:none}
+#localShelf h3{margin:0;font-size:15px}
+#localShelf p{font-size:12px;color:#456176;margin:6px 0 10px;line-height:1.55}
+.localHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+#localCount{font-size:12px;color:#376589}
+#routes .store{width:100%;background:#056ab0;color:#fff;border-color:#056ab0}
+#routes .store:disabled{background:#eef6fc;color:#456176;cursor:default;border:1px dashed #a5c6dd;font-size:13px}
+#routeSearch{margin-top:12px;padding:9px 12px;width:100%;min-height:42px;background:white;border:1px solid #b1cadb;border-radius:7px;color:#153854;font:16px system-ui}
+#routeStatus{display:block;padding:9px 0;color:#155e91;font-size:13px;overflow-wrap:anywhere}
+#routeStatus:empty{padding:4px}
+#localList{margin:0;padding:0;list-style:none}
+#localList li:not([hidden]){display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid #d8e5ed;padding:7px 0}
+#routes button.routeCard{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 0%;border:0;padding:4px 0;background:transparent;text-align:left;color:#183d57}
+#routes button.routeCard:hover{background:#f0f8ff}
+.routeThumb{position:relative;display:grid;place-items:center;flex:none;width:96px;aspect-ratio:96/76;border-radius:8px;color:#426783;font-size:11px;overflow:hidden;
+ background:linear-gradient(#cee2ee80 1px,transparent 1px),linear-gradient(90deg,#cee2ee80 1px,transparent 1px),#edf7fc;background-size:16px 16px;border:1px solid #c6dce9}
+.routeThumb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.routeInfo{display:block;min-width:0;line-height:1.5}
+.routeInfo>*{display:block}
+.routeName{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.routeDistance{font-size:15px;color:#0069a9;font-weight:700}
+.routeDate{font-size:12px;color:#536f84;font-weight:400}
+#localList .localRemove{font-size:12px;font-weight:500;color:#91321e;padding:7px;border:0}
+#localList .cloudUpload{font-size:12px;padding:6px 9px}
+#backupBox{border-top:1px solid #c4d6e3;margin-top:10px;padding-top:12px}
+.backupButtons{display:flex;gap:6px}
+.backupButtons button{flex:1;padding:6px 2px;font-size:13px}
+#backupMessage{white-space:pre-line;overflow-wrap:anywhere;color:#155e91;font-size:13px;margin-top:9px}
+#backupApply{background:#056ab0;color:white}
+@media(max-width:470px){
+ #routes{padding:12px}
+ .routeThumb{width:76px}
+ #routes button.routeCard{gap:8px}
+ #localList li:has(.cloudUpload:not([hidden])) .routeCard{flex-basis:100%}
+ #localList .cloudUpload{margin-left:auto}
+}

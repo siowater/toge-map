@@ -82,7 +82,7 @@ function distance(p,q){
     Math.cos(p.lat*r)*Math.cos(q.lat*r)*Math.sin((p.lon-q.lon)*r/2)**2
   return 12742000*Math.asin(Math.min(1,Math.sqrt(h)))
 }
-function loadRoute(list,name,demo=false){
+function loadRoute(list,name,demo=false,waypoints=[]){
   let prev,d=0
   for(const p of list){
     if(prev && prev.seg===p.seg)d+=distance(prev,p)
@@ -93,6 +93,7 @@ function loadRoute(list,name,demo=false){
   request?.abort()
   request=new AbortController()
   el("toast").hidden=true
+  clips.clear()
   points=list
   maximum=analyze(points)
   el('source').textContent=''
@@ -103,7 +104,7 @@ function loadRoute(list,name,demo=false){
   profile.setRoute(points)
   cursor=at(demo?d*.37:0)
   gpsD=undefined
-  spots.load(list,demo)
+  spots.load(list,demo,waypoints)
   a=b=null
   render()
   if(list.some(p=>p.ele==null))supplement(list,request.signal)
@@ -152,6 +153,7 @@ const signed=(v,n)=>(v>0?'+':'')+v.toFixed(n)
 function render(){
   mapView.show(cursor,a,b)
   profile.show(cursor,a,b)
+  clips.selection(a,b)
   el('reset').disabled=!a
   el('position').textContent=cursor?km(cursor.d)+' km ／ '+(cursor.ele==null?'—':Math.round(cursor.ele))+' m':'コースから離れています'
   el('guide').textContent=b?'A '+km(a.d)+' km　→　B '+km(b.d)+' km':a?'A '+km(a.d)+' km　次にもう1点をタップ':rangeMode?'坂の入口から頂上までドラッグ、または2点をタップ':'グラフをなぞって地図上の位置を確認'
@@ -165,11 +167,12 @@ function render(){
   el('max').textContent=peak==null?'—':signed(peak,1)
   el('grade').textContent=valid?signed(100*dh/len,1):'—'
 }
-function parseRoute(xml){
+function parseRoute(xml,collect){
   const doc=new DOMParser().parseFromString(xml,'application/xml')
   if(doc.querySelector('parsererror'))throw Error('ファイルを解析できません')
   if(doc.documentElement.localName==='kml')return parseKML(doc)
   if(doc.documentElement.localName!=='gpx')throw Error('GPXまたはKMLを選んでください')
+  if(collect)collect(readWaypoints(doc))
   const all=tag=>Array.from(doc.getElementsByTagNameNS('*',tag))
   const tracks=all('trkseg')
   const result=[]
@@ -180,7 +183,9 @@ function parseRoute(xml){
       const lat=num(node.getAttribute('lat')),lon=num(node.getAttribute('lon'))
       if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))throw Error('緯度・経度が不正な地点があります')
       const z=num(Array.from(node.children).find(n=>n.localName==='ele')?.textContent)
-      result.push({lat,lon,seg,ele:Math.abs(z)<100000?z:null})
+      const stamp=Array.from(node.children).find(n=>n.localName==='time')?.textContent.trim()
+      const ms=stamp && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(stamp)?Date.parse(stamp):NaN
+      result.push({lat,lon,seg,time:Number.isFinite(ms)?ms:null,ele:Math.abs(z)<100000?z:null})
     }
   })
   return result
@@ -189,7 +194,9 @@ el('reset').onclick=()=>{a=b=null;render()}
 el('open').onclick=()=>el('file').click()
 let currentFile=null
 function openFile(file){
-  loadRoute(parseRoute(file.xml),file.name)
+  let waypoints=[]
+  const list=parseRoute(file.xml,items=>{waypoints=items})
+  loadRoute(list,file.name,false,waypoints)
   currentFile=file
 }
 el('file').onchange=async e=>{
@@ -216,7 +223,7 @@ function showAhead(){
   el('gpsHint').textContent=gpsD===null?'コースから離れています':'次の施設まで（寄り道を除く）'
   if(gpsD===null)return
   const kinds=['drink','toilet','shop']
-  const candidates=facilities.filter(p=>kinds.includes(p.type))
+  const candidates=facilities.filter(p=>!p.offRoute&&kinds.includes(p.type))
   if(!candidates.length){
     el('gpsHint').textContent='「補給・地点」から施設を検索'
     return
@@ -237,7 +244,7 @@ const spots=createSpots(mapView,profile,item=>{
   mapView.inspect(item)
   const line=el('toSpot')
   line.textContent=''
-  if(Number.isFinite(gpsD)&&item.d>=gpsD){
+  if(!item.offRoute&&Number.isFinite(gpsD)&&item.d>=gpsD){
     const from=at(gpsD),len=item.d-gpsD
     const parts=['測位地点から '+remainingText(len)]
     if(from.seg===cursor.seg&&from.ele!=null&&cursor.ele!=null){
@@ -249,6 +256,19 @@ const spots=createSpots(mapView,profile,item=>{
   }
   render()
 },items=>{facilities=items;showAhead()})
+const clips=createClips(mapView,profile,()=>points,()=>{
+  mode(true)
+},d=>{
+  a=b=null
+  cursor=at(d)
+  render()
+})
+const album=createPhotoAlbum(mapView,spots,p=>{
+  cursor=at(p.d)
+  mapView.inspect(p)
+  render()
+})
+createGpxExport(()=>({points,items:facilities,title:el('name').textContent,demo:!currentFile}))
 el('demo').onclick=()=>{dialog.close();demo()}
 demo()
 createRoutes(()=>currentFile,openFile,notify)

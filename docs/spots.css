@@ -50,3 +50,14 @@
 #remaining strong{font-size:14px}
 #toSpot:not(:empty){font-weight:bold;background:#eaf6ff;color:#065483;padding:8px}
 @media(max-width:360px){#remaining strong{font-size:12px}#ahead{padding:0 5px 3px}}
+#exportOpen,#exportSave{width:100%;margin-top:8px}
+#exportSave{background:#056ab0;color:white}
+#exportTitle{font-weight:bold;overflow-wrap:anywhere}
+.selectBar,#exportList label,#commentChoice{display:flex;align-items:center;gap:8px}
+.selectBar strong{margin-right:auto;font-size:13px}
+.selectBar button{padding:4px 8px;font-size:12px}
+#exportList{max-height:32dvh;overflow:auto;margin:8px 0;overscroll-behavior:contain}
+#exportList label{padding:9px 0;border-bottom:1px solid #d6e3ef;cursor:pointer;overflow-wrap:anywhere}
+#exportList small{display:block;color:#50687a;white-space:pre-line}
+#exportPanel input{width:19px;height:19px;flex:none;accent-color:#056ab0}
+#commentChoice{font-size:13px;padding:6px 0}

@@ -1,0 +1,15 @@
+#videoBar:not([hidden]),#videoPicking:not([hidden]){display:flex;align-items:center;gap:6px;background:#f6edfc;border-block:1px solid #ddc6ed;padding:4px 9px;color:#62228e;font-size:12px;font-weight:bold}
+#videoBar button,#videoPicking button,#videoAdd,#videoManual{border-color:#caa5e0;color:#6d299b}
+#videoBar button,#videoPicking button{font-size:12px;padding:8px;white-space:nowrap}
+#videoPicking span{margin-right:auto}
+#videoPicking #videoConfirm,#videoApply,#videoBar #videoPlay{color:white;background:#792aac;border-color:#6f259e}
+#videoBar #videoPlay{flex:1;text-align:left;padding-left:12px}
+#videoPicking button:disabled,#videoManual:disabled{opacity:.45}
+#clipPlayer:not([hidden]){display:block;width:100%;max-height:33dvh;background:#102b3e;border-radius:6px;clear:both}
+#clipName{display:block;margin-top:8px;overflow-wrap:anywhere}
+#clipMeta,.clipHint{display:block;font-size:12px;color:#4c6274;line-height:1.55;margin-top:6px}
+#videoDialog #clipStatus{background:#f6edfc;border-left:3px solid #8735bf;padding:9px;color:#532376}
+#videoApply,#videoManual,#videoAdd{width:100%;margin:4px 0}
+#videoAdd{background:#f6edfc;margin-top:9px}
+#videoRemove{border:0;color:#904135;padding-left:0}
+@media(max-width:385px){.title #badge{display:none}}

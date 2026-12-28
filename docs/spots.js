@@ -21,6 +21,16 @@ function spotSymbol(kind){
   return node
 }
 window.spotButton=item=>{
+  if(item.isPhoto){
+    const btn=document.createElement('button')
+    btn.type='button'
+    btn.className='spotPin photoPin'
+    const img=document.createElement('img')
+    img.src=item.thumb
+    img.alt='写真 '+item.name
+    btn.append(img)
+    return btn
+  }
   const b=document.createElement('button')
   b.type='button'
   b.className='spotPin'+(item.manual?' personal':'')
@@ -32,8 +42,14 @@ window.spotButton=item=>{
 function createSpots(map,chart,focusPoint,onItems=()=>{}){
   const $=id=>document.getElementById(id)
   const panel=$('placesPanel'),editor=$('spotEditor'),search=$('lookup')
-  let route,manual=[],found=[],key,job,editing,picking=false
+  let route,manual=[],source=[],found=[],key,job,editing,picking=false
   const active=new Set(autoKinds)
+  let photos=[],onPhoto
+  function setPhotos(list,open){
+    photos=list
+    onPhoto=open
+    draw()
+  }
   const counts={}
   const chain=p=>(p.d/1000).toFixed(2)+' km'
   const state=t=>$('searchState').textContent=t
@@ -48,13 +64,17 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   }
   const osm=$('credit')
   function draw(){
-    onItems([...manual,...found])
-    const items=[...manual,...found].filter(p=>p.manual||active.has(p.type)).sort((x,y)=>x.d-y.d)
-    $('spotStrip').hidden=!items.length
+    const signature=p=>JSON.stringify([p.lat,p.lon,p.type,p.name])
+    const owned=new Set(manual.map(signature))
+    const all=[...manual,...source.filter(p=>!owned.has(signature(p))),...found]
+    onItems(all)
+    const items=all.filter(p=>p.manual||p.imported||active.has(p.type)).sort((x,y)=>x.d-y.d)
+    $('spotStrip').hidden=!items.length&&!photos.length
     $('spotTotal').textContent=items.length
     osm.hidden=$('badge').hidden&&!found.length
     osm.textContent='© OpenStreetMap contributors'
     const priority=[...items].sort((a,b)=>Number(b.manual)-Number(a.manual)||Object.keys(spotKinds).indexOf(a.type)-Object.keys(spotKinds).indexOf(b.type))
+    priority.unshift(...photos)
     map.setSpots(priority,select,count('地図'))
     chart.setSpots(priority,select,count('断面図'))
     const list=$('placeList')
@@ -63,7 +83,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
       const row=document.createElement('button')
       const label=document.createElement('span'),dist=document.createElement('small')
       label.textContent=(p.manual?'★ ':'')+p.name
-      dist.textContent=chain(p)
+      dist.textContent=p.offRoute?'コース外':chain(p)
       row.append(spotSymbol(p.type),label,dist)
       row.onclick=()=>select(p)
       list.append(row)
@@ -100,6 +120,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   $('addSpot').onclick=()=>pick(!picking)
   $('places').onclick=()=>{pick(false);panel.showModal()}
   function select(p){
+    if(p.isPhoto){onPhoto(p);return}
     panel.close()
     if(picking)pick(false)
     editing=p
@@ -109,8 +130,9 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     $('pointError').textContent=''
     $('pointForm').hidden=!p.manual
     $('pointInfo').hidden=p.manual
+    if(p.offRoute)$('chainage').textContent='コースから100m以上離れた地点です'
     $('pointInfo').querySelector('b').textContent=p.name
-    $('pointInfo').querySelector('p').textContent=p.comment||'OpenStreetMap 登録地点'
+    $('pointInfo').querySelector('p').textContent=p.comment||(p.imported?'GPX内の地点':'OpenStreetMap 登録地点')
     $('pointName').value=p.name
     $('pointType').value=p.type
     previewKind()
@@ -118,10 +140,17 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     $('pointDelete').hidden=!p.id
     if(!editor.open)editor.showModal()
   }
-  $('copyPoint').onclick=()=>select({...editing,manual:true,id:null,comment:''})
+  $('copyPoint').onclick=()=>{
+    const {lat,lon,d,type,name,comment,imported}=editing
+    select({lat,lon,d,type,name,comment:imported?comment:'',manual:true,id:null})
+  }
   function commit(next){
     try{
       if(!key)throw Error()
+      if((localStorage.getItem(key)||'[]')!==JSON.stringify(manual)){
+        $('pointError').textContent='別の画面で地点が更新されました。ルートを開き直してください。'
+        return
+      }
       localStorage.setItem(key,JSON.stringify(next))
     }catch{
       $('pointError').textContent='保存できません。ブラウザの保存設定や空き容量を確認してください。'
@@ -163,22 +192,30 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
       }
     }
   }
-  async function load(points,demo){
+  async function load(points,demo,waypoints=[]){
     job?.abort()
     job=null
     search.textContent='周辺施設を検索'
+    photos=[]
     route=points
     key=null
     manual=[]
+    source=waypoints.map(p=>{
+      const d=spotDistance(points,p)
+      const offRoute=distance(p,at(d))>100
+      return {...p,d,offRoute}
+    })
     found=demo?window.demoSpots:[]
     state(found.length?'サンプル用の取得済みデータです。':'検索前です。手動登録した地点は常に一覧に残ります。')
     pick(false)
+    album.reset()
     try{
       const coords=new Float64Array(points.length*3)
       points.forEach((p,i)=>{coords[3*i]=p.lat;coords[3*i+1]=p.lon;coords[3*i+2]=p.seg})
       const digest=await crypto.subtle.digest('SHA-256',coords)
       if(route!==points)return
       key='toge.spots.v1.'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+      album.load(key,points)
       manual=JSON.parse(localStorage.getItem(key)||'[]')
       draw()
     }catch{
@@ -186,5 +223,10 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
       state('端末内の地点を読み込めません。ブラウザの設定をご確認ください。')
     }
   }
-  return {load,select}
+  window.addEventListener('toge-restored',()=>{
+    if(!key)return
+    manual=JSON.parse(localStorage.getItem(key)||'[]')
+    draw()
+  })
+  return {load,select,setPhotos,cancelPick:()=>pick(false)}
 }
