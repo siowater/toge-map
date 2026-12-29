@@ -8,8 +8,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/ol.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="spots.css?v=focus1">
 <link rel="stylesheet" href="photos.css?v=media1"><link rel="stylesheet" href="video.css?v=sync1"><link rel="stylesheet" href="mypage.css?v=tabs1"><link rel="stylesheet" href="account.css?v=tabs1">
-<link rel="stylesheet" href="atlas.css?v=history1"><link rel="stylesheet" href="places.css?v=atlas1">
-<link rel="stylesheet" href="history.css?v=history1">
+<link rel="stylesheet" href="atlas.css?v=sport1"><link rel="stylesheet" href="places.css?v=atlas1">
+<link rel="stylesheet" href="history.css?v=sport1">
+<link rel="stylesheet" href="sports.css?v=sport1">
 <body>
 <main>
 <header>
@@ -50,8 +51,8 @@
 <dialog><form method="dialog"><button>閉じる</button></form><h2>峠マップの使い方</h2>
 <p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイページ」の「この端末」で保存を選んだファイルだけ、この端末のブラウザに残ります。「計画ルートに保存」でファイルと手動地点・コメントをクラウドにコピーできます。クラウドから開いたルートの地点は保存時にクラウドへ反映します。端末版と自動同期はしません。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
 <p>実際に走ったGPXを開いて、ログイン済みのマイページで「走行記録」→「走行記録として保存」を選ぶと、自分だけが読める記録になります。計画ルートとの関連は任意で、後から変更・解除できます。計画を削除しても記録は残ります。走行日はGPXの最初の有効な時刻を端末の現地時間で表示します。記録を開くと「動画を選ぶ」から撮影区間を確認できます。</p>
-<p>過去のライドをまとめて追加するには、ログイン後に「走行記録」→「走行記録をまとめて取り込む」を選びます。GPX、GPS付きの自転車のFIT、これらが入ったZIPに対応しています。FITは位置・標高・時刻をGPXに変換します。既存の記録と同じデータはスキップします。端末の画面を開いたままお待ちください。</p>
-<p>「走行記録」→「走った道を重ねる」で、保存した走行記録をまとめて表示します。同じ道を走った記録が重なるほど色が濃くなります。「記録を選ぶ」で年やライドを絞れます。計画を関連付けた記録では「計画と実走を比較」で青の計画線とオレンジの走行線を切り替えられます。</p>
+<p>過去の記録をまとめて追加するには、ログイン後に「走行記録」→「走行記録をまとめて取り込む」を選びます。自転車・ランニング・ウォーキング・登山のうち、取り込みたい種目を選べます。GPX、GPS付きのFIT、これらが入ったZIPに対応しています。GPXの種目が分からない場合は「未分類」になります。種目は保存後にも一覧で変更できます。FITは位置・標高・時刻をGPXに変換します。既存の記録と同じデータはスキップします。端末の画面を開いたままお待ちください。</p>
+<p>「走行記録」→「走った道を重ねる」で、保存した走行記録をまとめて表示します。同じ道を走った記録が重なるほど色が濃くなります。「種目別」で色分けと種目の絞り込み、「記録を選ぶ」で年や記録の絞り込みができます。計画を関連付けた記録では「計画と実走を比較」で青の計画線とオレンジの走行線を切り替えられます。</p>
 <p>「マイスポット」は自分専用です。走行記録で「＋ マイスポット」を押して地図をタップするか、保存済みの手動地点から「マイスポットにも登録」を選びます。ほかのコースでも約100m以内の地点が地図と標高グラフに表示されます。元の手動地点は独立して残り、そのコースの共有対象になります。</p>
 <p>マイページの「計画ルート」から「端末の地点を追加」で以前の地点を取り込めます。「共有」で発行したリンクは作成時点の内容です。「共有を停止」で新たな閲覧を止められます。</p>
 <p>「写真・動画」でアルバムを開きます。コースから500m以内のGPS付き写真は地図上の撮影位置と最寄りのコース地点に表示します。位置が不明なときは写真を開いて地図をタップして指定できます。写真とそのコメントはこのブラウザ内だけに保存され、GPXとバックアップには入りません。ルートを削除しても写真は残ります。同じ経路のファイルを開くと再表示できます。</p>
@@ -156,5 +157,5 @@
 <div id="photoActions"><button id="photoDelete">削除</button><button id="photoSave">コメントを保存</button></div>
 <p id="photoError" role="alert"></p>
 </dialog>
-<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=history1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=focus1"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=atlas1"></script><script src="cloud-config.js"></script><script src="sharing.js?v=rides1"></script><script src="atlas.js?v=history1"></script><script src="ride-files.js?v=1"></script><script src="history.js?v=history1"></script><script src="activities.js?v=history1"></script><script src="account.js?v=atlas1"></script>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=sport1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=focus1"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=atlas1"></script><script src="cloud-config.js"></script><script src="sharing.js?v=rides1"></script><script src="atlas.js?v=sport1"></script><script src="sports.js?v=sport1"></script><script src="ride-files.js?v=sport1"></script><script src="history.js?v=sport1"></script><script src="activities.js?v=sport1"></script><script src="account.js?v=atlas1"></script>
 </body></html>

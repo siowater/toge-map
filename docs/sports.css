@@ -1,0 +1,7 @@
+#activityShelf .sportFilter,#activityShelf .sportTools{display:flex;align-items:center;gap:8px;min-width:0}
+#activityShelf .sportFilter{margin:10px 0 6px;font-weight:600}
+#activityShelf .sportFilter select,#activityShelf .sportEdit{flex:1}
+#activityShelf .sportTools{width:100%}
+#activityShelf .sportUpdate{padding:6px 8px;flex:none}
+#activityShelf .sportLabel{display:flex;align-items:center;gap:6px;font-weight:bold;color:#305167}
+#activityShelf .sportLabel::before{content:'';width:10px;height:10px;flex:none;border-radius:50%;background:var(--sport)}

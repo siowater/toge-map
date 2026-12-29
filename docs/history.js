@@ -36,11 +36,16 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
   const panel=document.createElement('div')
   panel.id='bulkPanel'
   panel.innerHTML=`
+    <fieldset id="bulkSports">
+      <legend>取り込む種目</legend>
+      <div></div>
+      <p>種目は自動判定します。必要な種目にチェックを入れてからファイルを選んでください。</p>
+    </fieldset>
     <button id="bulkChoose">走行記録をまとめて取り込む</button>
     <input id="bulkFiles" type="file" multiple hidden accept=".gpx,.fit,.zip,application/gpx+xml,application/zip">
     <details><summary>GPX・FIT・GarminのZIPに対応</summary>
       <p>Garminのデータ管理でエクスポートを申請し、届いたデータのうち「Uploaded-Files」フォルダ内のアクティビティZIPを選びます。複数選択できます。</p>
-      <p>FITはGPSのある自転車の記録をGPXに変換します。GPXは競技にかかわらず取り込みます。ZIPは端末で開き、元のFITやZIPは送信しません。原本はお手元に残してください。</p>
+      <p>FITはGPS付きの自転車・ランニング・ウォーキング・登山をGPXに変換します。トレイルランはランニング、電動アシストは自転車に含みます。種目不明・複合種目のFITは対象外です。ZIPは端末で開き、元のFITやZIPは送信しません。原本はお手元に残してください。</p>
       <p>終了までこの画面を開いてください。中断後は同じファイルを選び直せます。登録済みの同一データはスキップします。</p>
     </details>
     <p id="bulkStatus" role="status"></p><button id="bulkStop" hidden>中断</button>
@@ -49,11 +54,29 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
   const $=id=>panel.querySelector('#bulk'+id)
   const input=$('Files'),choose=$('Choose'),stop=$('Stop'),status=$('Status'),report=$('Report')
   const errors=report.querySelector('ol')
+  const sports=$('Sports'),labels=window.rideSports.labels
+  const options=[]
+  for(const sport of ['cycling','running','walking','hiking','unknown']){
+    const label=document.createElement('label'),box=document.createElement('input')
+    box.type='checkbox'
+    box.value=sport
+    box.checked=sport==='cycling'||sport==='unknown'
+    label.append(box,sport==='unknown'?'種目不明のGPX':labels[sport])
+    sports.querySelector('div').append(label)
+    options.push(box)
+  }
+  const selected=()=>options.filter(box=>box.checked).map(box=>box.value)
+  sports.onchange=()=>choose.disabled=!selected().length
+  window.addEventListener('toge-user-change',()=>{
+    for(const box of options)box.checked=box.value==='cycling'||box.value==='unknown'
+    sports.onchange()
+  })
   let running=null
   function reset(){
     if(running)running.cancel=true
     running=null
-    choose.disabled=false
+    sports.disabled=false
+    choose.disabled=!selected().length
     stop.hidden=true
     status.textContent=''
     errors.replaceChildren()
@@ -70,9 +93,11 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
   input.onchange=async()=>{
     const files=Array.from(input.files),uid=getOwner(),client=getClient()
     input.value=''
-    if(!uid||running||!files.length)return
+    const allowed=selected()
+    if(!uid||running||!files.length||!allowed.length)return
     const account=document.getElementById('accountName').textContent
-    if(!confirm(files.length+'ファイルを開き、'+account+' の非公開の走行記録に追加します。GPXは位置・時刻・コメントなどを含む全文、FITは走行経路をGPXに変換して送信します。ZIP内のGPXも対象です。続けますか？'))return
+    const names=allowed.map(s=>s==='unknown'?'種目不明のGPX':labels[s]).join('、')
+    if(!confirm('対象種目　'+names+'\n'+files.length+'ファイルを開き、'+account+' の非公開の走行記録に追加します。GPXは位置・時刻・コメントなどを含む全文、FITは走行経路をGPXに変換して送信します。ZIP内でも選んだ種目だけが対象です。続けますか？'))return
     reset()
     const job=running={cancel:false}
     const library=document.getElementById('routes')
@@ -80,13 +105,13 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
     library.addEventListener('close',onClose,{once:true})
     const current=()=>running===job&&uid===getOwner()
     const seen=new Set(),issues=[]
-    let saved=0,duplicate=0,failed=0,scanned=0
-    const counts=()=>'保存 '+saved+'件 ・ 重複 '+duplicate+'件 ・ 失敗 '+failed+'件'
+    let saved=0,duplicate=0,skipped=0,failed=0,scanned=0
+    const counts=()=>'保存 '+saved+'件 ・ 重複 '+duplicate+'件 ・ 対象外 '+skipped+'件 ・ 失敗 '+failed+'件'
     function fail(name,why){
       failed++
       if(issues.length<50)issues.push(name+' — '+why)
     }
-    choose.disabled=true
+    sports.disabled=choose.disabled=true
     stop.hidden=stop.disabled=false
     status.textContent='ファイルを確認中…'
     try{
@@ -102,11 +127,12 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
       for await(const file of rideFiles.read(job.cancel?[]:files)){
         if(!current()||job.cancel)break
         scanned++
-        const {name,xml}=file
+        const {name,xml,sport}=file
         status.textContent=counts()+'　確認中 '+name
         if(scanned%10===0)await new Promise(resolve=>setTimeout(resolve,0))
         if(!current()||job.cancel)break
         if(file.error){fail(name,String(file.error));continue}
+        if(file.skipped||!allowed.includes(sport)){skipped++;continue}
         try{
           if(!xml||/<!DOCTYPE/i.test(xml))throw Error('GPXを確認してください')
           let gpx=false
@@ -122,7 +148,7 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
           if(!current()||job.cancel)break
           if(seen.has(fields.track_key)){duplicate++;continue}
           const {error}=await client.from('ride_activities').insert({
-            name,xml,user_id:uid,route_id:null,distance_m:meters,
+            name,xml,sport,user_id:uid,route_id:null,distance_m:meters,
             started_at:time==null?null:new Date(time).toISOString(),...fields
           })
           if(error&&error.code!=='23505'){
@@ -143,7 +169,8 @@ function createBulkImport(shelf,getClient,getOwner,refresh){
     running=null
     if(saved)refresh()
     if(uid!==getOwner())return
-    choose.disabled=false
+    sports.disabled=false
+    choose.disabled=!selected().length
     stop.hidden=true
     status.textContent=message
     for(const issue of issues){

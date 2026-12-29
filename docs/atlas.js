@@ -1,5 +1,6 @@
 'use strict'
 function createRideAtlas(getClient,getOwner){
+  const {labels,colors}=window.rideSports
   const pens=[['ピンク','#ff006c'],['グリーン','#00ba59'],['ブルー','#005aff'],['オレンジ','#ff6400']]
   const date=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'})
   const km=m=>(m/1000).toLocaleString('ja-JP',{minimumFractionDigits:1,maximumFractionDigits:1})+' km'
@@ -22,7 +23,8 @@ function createRideAtlas(getClient,getOwner){
     if(!parts.length)throw Error()
     const time=new Date(row.started_at)
     const dated=row.started_at&&Number.isFinite(+time)
-    return {id:row.id,name:row.name,meters:row.distance_m,isPlan,checked:true,
+    const sport=Object.hasOwn(labels,row.sport)?row.sport:'unknown'
+    return {sport,id:row.id,name:row.name,meters:row.distance_m,isPlan,checked:true,
       year:dated?String(time.getFullYear()):'?',day:dated?date.format(time):'走行日不明',
       feature:new ol.Feature(new ol.geom.MultiLineString(parts).transform('EPSG:4326','EPSG:3857')),parts:parts.length}
   }
@@ -38,6 +40,7 @@ function createRideAtlas(getClient,getOwner){
         <div><strong id="atlasTitle">${compare?'計画と実走を比較':'走った道'}</strong><span>自分のみ</span>
           <div id="atlasSummary" aria-live="polite"></div>
         </div>
+        ${compare?'':'<button id="atlasBySport" aria-pressed="false" aria-controls="atlasSports" disabled>種目別</button>'}
         <button id="atlasClose">閉じる</button>
       </div>
       <div class="atlasStage">
@@ -54,7 +57,8 @@ function createRideAtlas(getClient,getOwner){
       </div>
       <div class="atlasFoot">
         ${compare?`<button id="atlasPlan" aria-pressed="true">計画</button><button id="atlasRide" aria-pressed="true">実走</button>`:
-        `<div id="atlasPens" role="group" aria-label="蛍光ペンの色"></div><button id="atlasFilters" aria-controls="atlasPanel" aria-expanded="false">記録を選ぶ</button>`}
+        `<div id="atlasSports" role="group" aria-label="表示する種目" hidden></div>
+         <div id="atlasPens" role="group" aria-label="蛍光ペンの色"></div><button id="atlasFilters" aria-controls="atlasPanel" aria-expanded="false">記録を選ぶ</button>`}
       </div>
       <div id="atlasHint">${compare?'ボタンで表示を切り替えられます':'何度も走った道ほど濃くなります'}</div>`
     document.body.append(dialog)
@@ -93,9 +97,34 @@ function createRideAtlas(getClient,getOwner){
     $('Fit').onclick=fit
     $('Plus').onclick=()=>view.setZoom(view.getZoom()+1)
     $('Minus').onclick=()=>view.setZoom(view.getZoom()-1)
+    const sportButtons=new Map()
+    const enabled=new Set(Object.keys(labels))
+    let bySport=false
     const period=t=>!year.value||t.year===year.value
+    const included=t=>period(t)&&(!bySport||enabled.has(t.sport))
+    const lineColor=t=>bySport?colors[t.sport]+'ba':ink+'90'
+    function recolor(){
+      for(const t of tracks)t.feature.getStyle().getStroke().setColor(lineColor(t))
+      source.changed()
+    }
+    function legend(){
+      const totals=new Map()
+      for(const t of tracks){
+        if(!period(t)||!t.checked)continue
+        const stat=totals.get(t.sport)||{count:0,meters:0}
+        stat.count++
+        stat.meters+=t.meters
+        totals.set(t.sport,stat)
+      }
+      for(const [sport,button] of sportButtons){
+        const {count,meters}=totals.get(sport)||{count:0,meters:0}
+        button.setAttribute('aria-pressed',enabled.has(sport))
+        button.querySelector('small').textContent=count+'件・'+km(meters)
+      }
+    }
     function render(refit=true){
-      const active=tracks.filter(t=>period(t)&&t.checked)
+      if(bySport)legend()
+      const active=tracks.filter(t=>included(t)&&t.checked)
       const rides=active.filter(t=>!t.isPlan)
       const total=rides.reduce((n,t)=>n+t.meters,0)
       source.clear(true)
@@ -104,11 +133,11 @@ function createRideAtlas(getClient,getOwner){
       mapHost.dataset.rides=rides.length
       summary.textContent=compare?compare.name+' ・ '+km(compare.distance_m):rides.length+'件・'+km(total)
       status.textContent=!tracks.length&&!skipped?'走行記録を保存すると、ここに道が残ります。':
-        skipped?skipped+'件の経路を読み込めませんでした。':!active.length?'表示する記録を選んでください。':''
+        skipped?skipped+'件の経路を読み込めませんでした。':bySport&&!enabled.size?'表示する種目を選んでください。':!active.length?'表示する記録を選んでください。':''
       if(refit)fit()
     }
     function choices(){
-      const filtered=tracks.filter(period)
+      const filtered=tracks.filter(included)
       let offset=0
       const more=document.createElement('button')
       more.textContent='さらに表示'
@@ -121,7 +150,7 @@ function createRideAtlas(getClient,getOwner){
           box.checked=t.checked
           box.onchange=()=>{t.checked=box.checked;render()}
           const info=document.createElement('span'),detail=document.createElement('small')
-          detail.textContent=t.day+' ・ '+km(t.meters)
+          detail.textContent=labels[t.sport]+' ・ '+t.day+' ・ '+km(t.meters)
           info.append(t.name,detail)
           label.append(box,info)
           fragment.append(label)
@@ -137,7 +166,7 @@ function createRideAtlas(getClient,getOwner){
       // Keep a stable z-index per ride. Sharing one stroke would batch
       // overlapping paths, losing the darker highlighter effect.
       tracks.forEach((t,i)=>{
-        const style=compare?(t.isPlan?stroke('#075beb',9,0):stroke('#ff7000',5,1)):stroke(ink+'90',8,i)
+        const style=compare?(t.isPlan?stroke('#075beb',9,0):stroke('#ff7000',5,1)):stroke(lineColor(t),8,i)
         t.feature.setStyle(style)
       })
       if(compare){
@@ -152,6 +181,7 @@ function createRideAtlas(getClient,getOwner){
         }
         render()
       }else{
+        $('BySport').disabled=false
         year.length=1
         for(const y of [...new Set(tracks.map(t=>t.year))].sort((a,b)=>b.localeCompare(a)))
           year.add(new Option(y==='?'?'走行日不明':y+'年',y))
@@ -159,6 +189,34 @@ function createRideAtlas(getClient,getOwner){
       }
     }
     if(!compare){
+      function filterChanged(){
+        if($('Panel').hidden)rows.replaceChildren()
+        else choices()
+        render()
+      }
+      for(const [sport,label] of Object.entries(labels)){
+        const button=document.createElement('button')
+        button.dataset.sport=sport
+        button.style.setProperty('--sport',colors[sport])
+        button.append(label,document.createElement('small'))
+        button.onclick=()=>{
+          if(enabled.has(sport))enabled.delete(sport)
+          else enabled.add(sport)
+          filterChanged()
+        }
+        sportButtons.set(sport,button)
+        $('Sports').append(button)
+      }
+      $('BySport').onclick=()=>{
+        bySport=!bySport
+        $('BySport').setAttribute('aria-pressed',bySport)
+        $('Sports').hidden=!bySport
+        $('Pens').hidden=bySport
+        dialog.classList.toggle('atlasBySport',bySport)
+        $('Hint').textContent=bySport?'種目をタップして表示・非表示を切り替え':'何度も走った道ほど濃くなります'
+        recolor()
+        filterChanged()
+      }
       for(const [label,color] of pens){
         const pen=document.createElement('button')
         pen.style.setProperty('--ink',color)
@@ -169,8 +227,7 @@ function createRideAtlas(getClient,getOwner){
           pen.setAttribute('aria-pressed',true)
           ink=color
           try{localStorage.setItem('toge.highlighter',ink)}catch{}
-          for(const t of tracks)t.feature.getStyle().getStroke().setColor(ink+'90')
-          source.changed()
+          recolor()
         }
         $('Pens').append(pen)
       }
@@ -184,7 +241,7 @@ function createRideAtlas(getClient,getOwner){
       }
       year.onchange=()=>{choices();render()}
       for(const id of ['All','None'])$(id).onclick=()=>{
-        for(const t of tracks.filter(period))t.checked=id==='All'
+        for(const t of tracks.filter(included))t.checked=id==='All'
         choices()
         render()
       }

@@ -8,13 +8,14 @@ const activityTracks=(()=>{
       Array.isArray(line)&&line.length>=2&&line.every(p=>Array.isArray(p)&&p.length===2&&
         Number.isFinite(p[0])&&Math.abs(p[0])<=180&&Number.isFinite(p[1])&&Math.abs(p[1])<=90))
   }
-  async function page(client,uid,start,count,signal,legacy=false){
+  async function page(client,uid,start,count,signal,legacy=false,sport=''){
     const request=client.from('ride_activities')
-      .select('id,user_id,name,created_at,started_at,distance_m,route_id,'+(legacy?'xml':'preview'))
+      .select('id,user_id,name,created_at,started_at,distance_m,route_id,sport,'+(legacy?'xml':'preview'))
       .eq('user_id',uid).order('created_at',{ascending:false}).order('id').range(start,start+count-1)
+    if(sport)request.eq('sport',sport)
     if(signal)request.abortSignal(signal)
     const {data,error}=await request
-    if(!legacy&&missing(error))return page(client,uid,start,Math.min(count,10),signal,true)
+    if(!legacy&&missing(error))return page(client,uid,start,Math.min(count,10),signal,true,sport)
     if(error||!data||data.some(r=>r.user_id!==uid))throw Error()
     return {data,legacy,count}
   }
@@ -39,16 +40,24 @@ function createActivities(getClient,getOwner,status,open,close){
     <p>GPXを開いてから、ここで走行記録として保存できます。計画と関連付けても他の人には共有されません。</p>
     <div id="activityImport">
       <strong id="activitySource"></strong>
+      <label for="activitySport">種目</label><select id="activitySport"></select>
       <label for="activityPlan">計画ルート（任意）</label>
       <select id="activityPlan"></select>
       <button id="activitySave">走行記録として保存</button>
     </div>
     <p>記録をタップすると地図・標高グラフを表示します。動画は端末から選んでください。</p>
+    <label class="sportFilter" for="activityFilter">一覧の種目<select id="activityFilter"><option value="">すべての種目</option></select></label>
     <div id="activityRows"></div><button id="activityMore" hidden>さらに読み込む</button>`
   const rows=$('activityRows'),more=$('activityMore'),save=$('activitySave'),plan=$('activityPlan')
   const date=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'})
   let openSequence=0,generation=0,plansReady=false,plans=[],offset=0,source=null,busy=false
-  const bulk=createBulkImport(shelf,getClient,getOwner,()=>list())
+  const filter=$('activityFilter'),sportSelect=$('activitySport')
+  rideSports.options(filter,'')
+  rideSports.options(sportSelect,'unknown')
+  const detected=new WeakMap()
+  filter.onchange=()=>list()
+  window.addEventListener('toge-user-change',()=>{filter.value=''})
+  const bulk=createBulkImport(shelf,getClient,getOwner,()=>{filter.value='';list()})
   const atlas=createRideAtlas(getClient,getOwner)
   $('atlasOpen').onclick=()=>atlas()
   function reset(){
@@ -62,6 +71,8 @@ function createActivities(getClient,getOwner,status,open,close){
     source=null
     $('activitySource').textContent=''
     plan.replaceChildren()
+    sportSelect.disabled=true
+    sportSelect.value='unknown'
     plan.disabled=save.disabled=true
   }
   function options(select,id){
@@ -75,6 +86,9 @@ function createActivities(getClient,getOwner,status,open,close){
     source=f?.activityInfo&&!f.activityId&&(!f.spotCloud||f.planOwner===uid)?f:null
     $('activitySource').textContent=source?source.name+(source.activityInfo.started_at===null?'（走行日不明）':''):
       f?.activityId?'保存済みの走行記録です':f?'端末または自分の計画ルートからGPXを開いてください':'GPXを開いてください'
+    if(source&&!detected.has(source))detected.set(source,rideSports.detect(source.xml))
+    sportSelect.value=source?detected.get(source):'unknown'
+    sportSelect.disabled=!source
     options(plan,null)
     plan.disabled=!source||!available||!plans.length
     save.disabled=!source||busy
@@ -97,7 +111,7 @@ function createActivities(getClient,getOwner,status,open,close){
     status('走行記録を読み込み中…')
     try{
       const [res,available]=await Promise.all([
-        activityTracks.page(client,uid,offset,10),
+        activityTracks.page(client,uid,offset,10,undefined,false,filter.value),
         again?plansReady:getPlans(client,uid,token).catch(()=>false)
       ])
       if(token!==generation)return
@@ -114,7 +128,7 @@ function createActivities(getClient,getOwner,status,open,close){
       }
       offset+=res.data.length
       more.hidden=res.data.length<10
-      status(!available?'計画一覧を取得できません。「更新」で再試行できます。':offset?notice:'まだ走行記録がありません。')
+      status(!available?'計画一覧を取得できません。「更新」で再試行できます。':offset?notice:filter.value?'この種目の記録はありません。':'まだ走行記録がありません。')
     }catch{
       if(token!==generation)return
       more.hidden=!again
@@ -132,6 +146,7 @@ function createActivities(getClient,getOwner,status,open,close){
       if(token!==generation)return
       if(insert&&error?.code==='23505')return status('同じ走行記録はすでに保存されています。')
       if(error||(!insert&&!data?.length))throw Error()
+      if(insert)filter.value=''
       await list(false,insert?'走行記録を非公開で保存しました。':'')
     }catch{
       if(token===generation)status('反映できません。通信やファイルサイズを確認し、「更新」で保存状態を確認してください。')
@@ -146,7 +161,7 @@ function createActivities(getClient,getOwner,status,open,close){
     if(!source||!uid||source!==currentFile)return
     const {name,xml,activityInfo:{started_at,distance_m}}=source
     if(!confirm($('accountName').textContent+' に「'+name+'」を非公開で保存します。位置・時刻・センサー情報などを含むGPX全体を送信します。よろしいですか？'))return
-    const data={name,xml,user_id:uid,route_id:plan.value||null,distance_m,
+    const data={name,xml,user_id:uid,sport:sportSelect.value,route_id:plan.value||null,distance_m,
       started_at:started_at===null?null:new Date(started_at).toISOString()}
     change(async()=>{
       const fields=await ridePreview.fields(xml)
@@ -162,9 +177,14 @@ function createActivities(getClient,getOwner,status,open,close){
     row.className='cloudRow'
     const file={name,xml,createdAt:created_at,activityId:id,spotCloud:{activityId:id,items:[]}}
     const card=routeCard({...file,preview:record.preview,distance_m:record.distance_m})
+    const sport=Object.hasOwn(rideSports.labels,record.sport)?record.sport:'unknown'
+    const badge=document.createElement('small')
+    badge.className='sportLabel'
+    badge.style.setProperty('--sport',rideSports.colors[sport])
+    badge.textContent=rideSports.labels[sport]
     const info=document.createElement('small')
     info.textContent=started_at?'走行日 '+date.format(new Date(started_at)):'走行日不明'
-    card.querySelector('.routeDate').before(info)
+    card.querySelector('.routeDate').before(badge,info)
     card.onclick=async()=>{
       if(user_id!==getOwner())return
       const token=generation,request=++openSequence
@@ -202,14 +222,28 @@ function createActivities(getClient,getOwner,status,open,close){
         return res
       })
     }
+    const sportTools=document.createElement('div')
+    sportTools.className='sportTools'
+    const edit=document.createElement('select')
+    edit.className='sportEdit'
+    edit.setAttribute('aria-label',name+' の種目')
+    rideSports.options(edit,sport)
+    const apply=document.createElement('button')
+    apply.className='sportUpdate'
+    apply.textContent='種目を変更'
+    apply.disabled=true
+    edit.onchange=()=>apply.disabled=edit.value===sport
+    apply.onclick=()=>change(()=>getClient().from('ride_activities').update({sport:edit.value})
+      .eq('user_id',user_id).eq('id',id).select('id'))
+    sportTools.append(edit,apply)
     tools.append(link,update,del)
     if(route_id){
       const compare=document.createElement('button')
       compare.className='atlasCompare'
       compare.textContent='計画と実走を比較'
       compare.onclick=()=>atlas(record)
-      row.append(card,compare,tools)
-    }else row.append(card,tools)
+      row.append(card,compare,sportTools,tools)
+    }else row.append(card,sportTools,tools)
     rows.append(row)
   }
   $('activityRefresh').onclick=()=>list()

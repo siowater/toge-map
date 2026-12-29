@@ -1,6 +1,6 @@
 'use strict'
 // Local file adapters. The caller decides which converted tracks to persist.
-// Only positions, elevation, time and track breaks leave the FIT decoder.
+// Only the sport, positions, elevation, time and track breaks leave the FIT decoder.
 window.rideFiles=(()=>{
   const MiB=1024**2, fileLimit=16*MiB, maxEntries=50000
   const utf8=new TextDecoder('utf-8',{fatal:true})
@@ -24,6 +24,8 @@ window.rideFiles=(()=>{
     return value
   }
 
+  // FIT Profile sport enum. Trail running is a running sub_sport.
+  const fitSports={1:'running',2:'cycling',11:'walking',16:'hiking',17:'hiking',21:'cycling'}
   // FIT records reference local, re-definable message layouts. Keep only
   // needed fields, but consume all bytes including developer-defined data.
   async function toGpx(bytes){
@@ -85,11 +87,11 @@ window.rideFiles=(()=>{
       if(t!==undefined)stamp=t
       if(message===0){
         fileType=field(0)
-        check(fileType===4,'FITのアクティビティ以外は対象外です。')
+        if(fileType!==4)return {skipped:'アクティビティ以外のFIT'}
       }
       if(message===18||message===12){
         const sport=field(message===18?5:0)
-        if(sport!==undefined&&sport!==0)sports.add(sport)
+        if(sport!==undefined&&sport!==0)sports.add(fitSports[sport]||'unsupported')
       }
       if(message===21&&field(0)===0&&[0,1,4,8,9].includes(field(1)))split=true
       if(message!==20)continue
@@ -113,10 +115,12 @@ window.rideFiles=(()=>{
       pieces.push('<trkpt lat="'+degrees(lat)+'" lon="'+degrees(lon)+'">'+ele+clock+'</trkpt>')
     }
     check(fileType===4,bad)
-    check(sports.size&&[...sports].every(s=>s===2||s===21),'自転車以外または競技不明のFITです。')
-    check(count>=2,'FITに走行経路のGPS記録がありません。')
-    return '<gpx version="1.1" creator="峠マップ" xmlns="http://www.topografix.com/GPX/1/1"><trk>'+
+    if(sports.size!==1||sports.has('unsupported'))return {skipped:'競技不明・未対応または複合種目のFIT'}
+    if(count<2)return {skipped:'GPS経路のないFIT'}
+    const [sport]=sports
+    const xml='<gpx version="1.1" creator="峠マップ" xmlns="http://www.topografix.com/GPX/1/1"><trk>'+
       pieces.join('')+'</trkseg></trk></gpx>'
+    return {sport,xml}
   }
 
   // Wait to inflate until the caller requests an individual entry. No archive
@@ -229,9 +233,13 @@ window.rideFiles=(()=>{
       check(/\.(fit|gpx)$/i.test(name),'GPX・FIT・ZIPを選んでください。')
       check(blob.size<=fileLimit,'ファイルが16 MiBを超えています。')
       const bytes=new Uint8Array(await blob.arrayBuffer())
-      const xml=/\.fit$/i.test(name)?await toGpx(bytes):utf8.decode(bytes)
+      if(/\.fit$/i.test(name)){
+        yield {name,...await toGpx(bytes)}
+        return
+      }
+      const xml=utf8.decode(bytes)
       check(!/<!DOCTYPE/i.test(xml)&&/<(?:[\w.-]+:)?gpx[\s>]/i.test(xml),'GPXの内容が不正です。')
-      yield {name,xml}
+      yield {name,xml,sport:window.rideSports.detect(xml)}
     }catch(e){yield {name,error:e.message||'ファイルを読み込めません。'}}
   }
   async function* read(files){
