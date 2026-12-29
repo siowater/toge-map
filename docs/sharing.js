@@ -13,6 +13,7 @@
   $('photos').after(albumButton)
   let pageVersion=0,switching=false
   window.addEventListener('toge-route',({detail})=>{
+    shareImages.reset()
     pageVersion++
     const event=!!detail?.eventId
     $('photos').hidden=event
@@ -50,7 +51,7 @@
     try{
       if(!uuid.test(token)||!cfg?.enabled||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url))throw Error()
       notify('共有ルートを読み込み中…')
-      const res=await fetch(cfg.url+'/rest/v1/route_shares?select=name,xml,spots&limit=1',{
+      const res=await fetch(cfg.url+'/rest/v1/route_shares?select=name,xml,spots,photo_count&limit=1',{
         headers:{apikey:cfg.publishableKey,'x-toge-share':token},credentials:'omit',
         cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'
       })
@@ -59,6 +60,7 @@
       if(version!==pageVersion)return
       if(!record||typeof record.name!=='string'||typeof record.xml!=='string'||/<!DOCTYPE/i.test(record.xml))throw Error()
       window.routeLibrary.open({name:record.name,xml:record.xml,spotCloud:{items:clean(record.spots)}})
+      shareImages.show(cfg,token,record.photo_count)
     }catch{
       if(version!==pageVersion)return
       $('toast').hidden=true
@@ -70,6 +72,7 @@
     history.replaceState(null,'',location.pathname)
   }
   window.addEventListener('hashchange',()=>{
+    shareImages.reset()
     pageVersion++
     $('shareError').hidden=true
     if(document.body.classList.contains('sharedMode')){
@@ -83,31 +86,48 @@
   function manager(client,owner){
     const dialog=$('sharePanel'),state=$('shareState'),url=$('shareUrl')
     let active
-    const valid=ctx=>active===ctx&&dialog.open&&ctx.record.user_id===owner()
-    function display(ctx,token){
+    const valid=ctx=>ctx&&active===ctx&&dialog.open&&ctx.record.user_id===owner()
+    function display(ctx,token,count=0){
       if(!valid(ctx))return
       if(token&&!uuid.test(token))throw Error()
+      shareImages.clearPicker()
       ctx.token=token
+      if(!token){
+        const {record}=ctx
+        let waypoints=[]
+        const track=parseRoute(record.xml,items=>{waypoints=items})
+        ctx.xml=writeGpx(track,waypoints,record.name)
+        ctx.items=clean(record.spots||[])
+        $('shareCount').textContent='手動地点 '+ctx.items.length+'件・ファイル内の地点 '+waypoints.length+'件'
+        ctx.selected=shareImages.start(client,record.user_id,()=>valid(ctx)&&!ctx.token)
+      }
       url.value=token?location.origin+location.pathname+'#share='+token:''
       $('shareReady').hidden=!token
       $('createShare').hidden=!!token
       $('shareNotice').hidden=!!token
-      state.textContent=token?'作成時点の内容です。更新するには共有を停止し、新しいリンクを作成してください。':''
+      state.textContent=token?(count?'写真 '+count+'枚。':'写真なし。')+'作成時点の内容です。更新するには共有を停止し、新しいリンクを作成してください。':''
     }
     function task(button,work){
       button.onclick=async()=>{
         const ctx=active
         if(!valid(ctx))return
         button.disabled=true
+        const creating=button===$('createShare')
+        if(creating)$('shareNotice').inert=true
         try{await work(ctx)}
         catch{if(valid(ctx))state.textContent='操作を完了できませんでした。閉じて共有状況を再確認してください。'}
-        finally{button.disabled=false}
+        finally{button.disabled=false;if(creating)$('shareNotice').inert=false}
       }
     }
     task($('createShare'),async ctx=>{
       const {record}=ctx
       const snapshot={route_id:record.id,name:record.name,xml:ctx.xml,
         spots:ctx.items.map((p,i)=>({...p,id:'shared-'+i}))}
+      const refs=ctx.selected()
+      if(refs.length){
+        if(!confirm('写真 '+refs.length+'枚とルートを、リンクを知る全員が閲覧・保存できます。顔や看板などの写り込みも確認しましたか？'))return
+        snapshot.photo_refs=refs
+      }
       const {data:latest,error:verifyError}=await client.from('ride_routes').select('id,spots_rev')
         .eq('id',record.id).eq('user_id',record.user_id)
       if(!valid(ctx))return
@@ -116,9 +136,9 @@
         state.textContent='コースまたは地点が変更されました。計画ルートの一覧を更新してください。'
         return
       }
-      const {data,error}=await client.from('route_shares').insert(snapshot).select('token')
+      const {data,error}=await client.from('route_shares').insert(snapshot).select('token,photo_count')
       if(error||!data?.[0]?.token)throw Error()
-      display(ctx,data[0].token)
+      display(ctx,data[0].token,data[0].photo_count)
     })
     task($('stopShare'),async ctx=>{
       if(!confirm('このリンクでの新しい閲覧を停止しますか？ すでに開いた画面や保存済みのコピーは残ります。'))return
@@ -141,23 +161,19 @@
       try{await navigator.share({title:'峠マップ',text:ctx.record.name,url:url.value})}
       catch(e){if(e.name!=='AbortError'&&valid(ctx))state.textContent='リンクをコピーして送ってください。'}
     })
-    dialog.onclose=()=>{if(dialog.open)return;active=null;url.value='';$('shareName').textContent=''}
+    dialog.onclose=()=>{if(dialog.open)return;shareImages.clearPicker();active=null;url.value='';$('shareName').textContent=''}
     return async record=>{
+      shareImages.clearPicker()
       const ctx=active={record,rev:record.spots_rev}
       $('shareName').textContent=record.name
       $('shareReady').hidden=$('createShare').hidden=$('shareNotice').hidden=true
       state.textContent='共有状況を確認中…'
       dialog.showModal()
       try{
-        const {data,error}=await client.from('route_shares').select('token').eq('route_id',record.id)
+        const {data,error}=await client.from('route_shares').select('token,photo_count').eq('route_id',record.id)
         if(!valid(ctx))return
         if(error||!data)throw Error()
-        if(data.length)return display(ctx,data[0].token)
-        let waypoints=[]
-        const track=parseRoute(record.xml,items=>{waypoints=items})
-        ctx.xml=writeGpx(track,waypoints,record.name)
-        ctx.items=clean(record.spots||[])
-        $('shareCount').textContent='手動地点 '+ctx.items.length+'件・ファイル内の地点 '+waypoints.length+'件'
+        if(data.length)return display(ctx,data[0].token,data[0].photo_count)
         display(ctx,null)
       }catch{if(valid(ctx))state.textContent='共有状況を取得できませんでした。通信を確認してください。'}
     }

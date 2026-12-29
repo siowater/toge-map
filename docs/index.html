@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="sports.css?v=sport1">
 <link rel="stylesheet" href="ride-copy.css?v=2">
 <link rel="stylesheet" href="library.css?v=2">
+<link rel="stylesheet" href="share-images.css?v=1">
 <body>
 <main>
 <header>
@@ -26,6 +27,7 @@
 <div id="map"></div>
 <div id="videoDock" hidden></div>
 <section>
+<div id="sharedImages" hidden></div>
 <div id="photoPicking" hidden>コースから500m以内をタップ<button id="cancelPhoto">取消</button></div>
 <div class="spotsBar">
 <button id="places">補給・地点 <span id="spotTotal">0</span> ▾</button>
@@ -57,7 +59,7 @@
 <p>「走行記録」→「走った道を重ねる」で、保存した走行記録をまとめて表示します。同じ道を走った記録が重なるほど色が濃くなります。「種目別」で色分けと種目の絞り込み、「記録を選ぶ」で年や記録の絞り込みができます。計画を関連付けた記録では「計画と実走を比較」で青の計画線とオレンジの走行線を切り替えられます。</p>
 <p>「走行記録」か「計画ルート」で「イベントを作る」を選ぶと、表示用の経路を作れます。時刻・元の地点・写真は含みません。自宅付近などは始点と終点からの距離を指定して省けます。「チーム」からコースなしでも作成できます。</p>
 <p>「マイスポット」は自分専用です。走行記録で「＋ マイスポット」を押して地図をタップするか、保存済みの手動地点から「マイスポットにも登録」を選びます。ほかのコースでも約100m以内の地点が地図と標高グラフに表示されます。元の手動地点は独立して残り、そのコースの共有対象になります。</p>
-<p>マイページの「計画ルート」から「端末の地点を追加」で以前の地点を取り込めます。「共有」で発行したリンクは作成時点の内容です。「共有を停止」で新たな閲覧を止められます。</p>
+<p>マイページの「計画ルート」から「端末の地点を追加」で以前の地点を取り込めます。「共有」→「写真を選ぶ」で「自分の写真」から5枚まで添付し、LINEなどでリンクを送れます。受け取った人はログインせずに地図と写真を開けます。リンクは作成時点の内容です。「共有を停止」で新たな閲覧を止められます。</p>
 <p>「チーム」で自分のメンバーIDを確認できます。主催者が「参加者管理」でIDを追加すると、参加者はイベントの経路とアルバムを閲覧し、共同地点を編集できます。最新の地点は一覧を更新して開き直してください。</p>
 <p>「写真・動画」でアルバムを開きます。コースから500m以内のGPS付き写真は地図上の撮影位置と最寄りのコース地点に表示します。位置が不明なときは写真を開いて地図をタップして指定できます。ここで追加する写真はこのブラウザだけに保存されます。GPXやバックアップには含まれません。</p><p>クラウドにはマイページの「自分のアルバム」から縮小写真を保存できます。イベントのアルバムに掲載すると参加者にも見えます。掲載を取り下げても本人の写真は残ります。原本は手元に残してください。</p>
 <p>動画を選ぶと、動画の日時と長さを走行GPXの記録時刻に照合します。「撮影区間を表示」で地図とグラフに紫色の区間を表示します。動画を再生すると赤い印が動き、グラフをなぞると再生位置を変更できます。「地図のみ」で通常の区間選択に戻ります。手動指定の場合は一定速度で位置を推定します。計画ルートや編集済み動画は「グラフで区間を選ぶ」で2点を指定し「決定」を押してください。動画は1本ずつ、ルートを開いている間だけ利用します。</p>
@@ -79,6 +81,10 @@
   <button id="memberAdd">メンバーを追加</button>
   <p id="memberState" role="status"></p><div id="memberList"></div>
 </dialog>
+<dialog id="sharedPreview" aria-label="共有写真">
+  <form method="dialog"><button>閉じる</button></form>
+  <p role="status"></p><img alt="" hidden>
+</dialog>
 <dialog id="sharePanel" aria-labelledby="shareTitle">
   <div class="libraryTop"><h2 id="shareTitle">ルートを共有</h2><form method="dialog"><button>閉じる</button></form></div>
   <strong id="shareName"></strong>
@@ -87,7 +93,10 @@
     <p>リンクを知っている人はログインなしで閲覧・保存できます。転送先からも開けます。</p>
     <p>ファイル名、出発地・到着地を含む全経路、標高、地点名とコメントを共有します。自宅や個人情報が含まれていないかご確認ください。</p>
     <p>走行時刻、心拍、動画は含めません。作成後の変更は反映されません。</p>
-    <p>写真とイベントの内容は含みません。</p>
+    <p>自分の写真を5枚まで添付できます。写真の撮影位置やコメントは含みません。添付した写真を「自分の写真」から削除すると、このリンク全体が停止します。</p>
+    <div id="shareThumbs"></div>
+    <button id="chooseShares">写真を選ぶ</button>
+    <span id="sharePickHint" role="status"></span>
   </div>
   <p id="shareState" role="status"></p>
   <button id="createShare" hidden>リンクを作成</button>
@@ -171,5 +180,5 @@
 <div id="photoActions"><button id="photoDelete">削除</button><button id="photoSave">コメントを保存</button></div>
 <p id="photoError" role="alert"></p>
 </dialog>
-<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=sport1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=events2"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=events2"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=atlas1"></script><script src="cloud-config.js"></script><script src="library.js?v=3"></script><script src="team.js?v=events2"></script><script src="sharing.js?v=events2"></script><script src="atlas.js?v=sport1"></script><script src="sports.js?v=sport1"></script><script src="ride-files.js?v=sport1"></script><script src="history.js?v=sport1"></script><script src="ride-copy.js?v=2"></script><script src="activities.js?v=events2"></script><script src="account.js?v=events2"></script>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=sport1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=events2"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=events2"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=atlas1"></script><script src="cloud-config.js"></script><script src="library.js?v=3"></script><script src="team.js?v=events2"></script><script src="share-images.js?v=1"></script><script src="sharing.js?v=photo1"></script><script src="atlas.js?v=sport1"></script><script src="sports.js?v=sport1"></script><script src="ride-files.js?v=sport1"></script><script src="history.js?v=sport1"></script><script src="ride-copy.js?v=2"></script><script src="activities.js?v=events2"></script><script src="account.js?v=events2"></script>
 </body></html>
