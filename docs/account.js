@@ -16,7 +16,7 @@
     <div class="authBar"><span id="accountName">接続を確認中…</span><button id="accountAction" disabled>Googleでログイン</button></div>
     <p id="accountState" role="status"></p>
     <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">計画ルート</button><button id="activityTab">走行記録</button></div>
-    <div id="activityShelf" hidden></div>
+    <button id="myPlacesButton" hidden>マイスポット</button><div id="activityShelf" hidden></div>
     <div id="cloudShelf" hidden>
       <div class="cloudInfo"><strong>自分の計画ルート</strong><button id="cloudRefresh">更新</button></div>
       <p>「この端末」でファイルを保存し、一覧の「計画ルートに保存」でクラウドへコピーできます。ここから開くと地点・コメントもクラウドに保存します。写真・動画は端末に残ります。</p>
@@ -195,9 +195,11 @@
     if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。地点は「計画ルート」から追加できます。':'保存できません。通信とファイルサイズをご確認ください。')
     await list()
   })
+  $('myPlacesButton').onclick=()=>window.myPlaces.show()
   function sessionChanged(session){
     const user=session?.user
     if(owner!==(user?.id||null)){
+      window.dispatchEvent(new Event('toge-user-change'))
       $('sharePanel').close()
       if(opening && currentFile===opening)closeCloudRoute()
       opening=false
@@ -210,6 +212,8 @@
     action.textContent=owner?'ログアウト':'Googleでログイン'
     action.disabled=false
     uploads()
+    $('myPlacesButton').hidden=!owner
+    window.myPlaces.setUser(client,owner)
   }
   action.onclick=async()=>{
     action.disabled=true

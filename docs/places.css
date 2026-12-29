@@ -1,0 +1,10 @@
+#accountHost #myPlacesButton{display:block;width:100%;margin-top:6px;min-height:38px;border:1px solid #89b8ae;background:#edf9f7;color:#00635a}
+#accountHost #myPlacesButton[hidden]{display:none}
+#myPlacesDialog .myPlaceItem{display:flex;gap:9px;align-items:center;padding:12px 0;border-top:1px solid #d6e3ef;font-size:14px}
+.myPlaceItem>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.myPlaceItem small{color:#456176}
+.deleteMyPlace{color:#a93724}
+#saveMyPlace{width:100%;margin-top:12px;color:#00635a;border:1px solid #37857e;background:#edf9f7}
+#addMyPlace{color:#fff;background:#07665f}
+.spotPin.myPlacePin{outline:2px solid #00756c}
+#placeList .myPlaceRow span:nth-child(2){color:#00635a}

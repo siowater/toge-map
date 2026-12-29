@@ -5,6 +5,7 @@ function createActivities(getClient,getOwner,status,open,close){
   const shelf=$('activityShelf')
   shelf.innerHTML=`
     <div class="cloudInfo"><strong>走行記録 ・ 自分のみ</strong><button id="activityRefresh">更新</button></div>
+    <button id="atlasOpen"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#ffffffe0" stroke-linejoin="round" stroke-width="1.7" d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/><path d="M3 15l6-5 6 4 6-6" fill="none" stroke="#f7ff49" stroke-width="3"/></svg>走った道を重ねる</button>
     <p>GPXを開いてから、ここで走行記録として保存できます。計画と関連付けても他の人には共有されません。</p>
     <div id="activityImport">
       <strong id="activitySource"></strong>
@@ -17,6 +18,8 @@ function createActivities(getClient,getOwner,status,open,close){
   const rows=$('activityRows'),more=$('activityMore'),save=$('activitySave'),plan=$('activityPlan')
   const date=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'})
   let generation=0,plansReady=false,plans=[],offset=0,source=null,busy=false
+  const atlas=createRideAtlas(getClient,getOwner)
+  $('atlasOpen').onclick=()=>atlas()
   function reset(){
     generation++
     rows.replaceChildren()
@@ -149,7 +152,13 @@ function createActivities(getClient,getOwner,status,open,close){
       })
     }
     tools.append(link,update,del)
-    row.append(card,tools)
+    if(route_id){
+      const compare=document.createElement('button')
+      compare.className='atlasCompare'
+      compare.textContent='計画と実走を比較'
+      compare.onclick=()=>atlas(record)
+      row.append(card,compare,tools)
+    }else row.append(card,tools)
     rows.append(row)
   }
   $('activityRefresh').onclick=()=>list()

@@ -33,7 +33,7 @@ window.spotButton=item=>{
   }
   const b=document.createElement('button')
   b.type='button'
-  b.className='spotPin'+(item.manual?' personal':'')
+  b.className='spotPin'+(item.manual?' personal':item.privatePlace?' myPlacePin':'')
   b.title=spotKinds[item.type]+' '+item.name+' '+(item.d/1000).toFixed(2)+' km'
   b.setAttribute('aria-label',b.title)
   b.append(spotSymbol(item.type))
@@ -63,6 +63,39 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     onPhoto=open
     draw()
   }
+  let personal=[],allowPlaces=false
+  const addPersonal=document.createElement('button')
+  addPersonal.id='addMyPlace'
+  addPersonal.hidden=true
+  $('addSpot').after(addPersonal)
+  const storePersonal=document.createElement('button')
+  storePersonal.id='saveMyPlace'
+  storePersonal.type='button'
+  storePersonal.textContent='マイスポットにも登録'
+  storePersonal.hidden=true
+  $('pointForm').append(storePersonal)
+  function updatePersonal(){
+    addPersonal.hidden=!cloud?.activityId||!myPlaces.signedIn()
+    personal=allowPlaces?myPlaces.nearby(route):[]
+    if(route)draw()
+  }
+  function clearPlaceEditor(){
+    if(editing?.privatePlace||editing?.personalDraft||!storePersonal.hidden){
+      editor.close()
+      editing=null
+      busy(false)
+      storePersonal.hidden=true
+      $('pointInfo').querySelector('b').textContent=''
+      $('pointInfo').querySelector('p').textContent=''
+      $('pointName').value=$('pointNote').value=''
+    }
+  }
+  window.addEventListener('places-account',()=>{
+    clearPlaceEditor()
+    if(picking&&cloud?.activityId)pick(false)
+    updatePersonal()
+  })
+  window.addEventListener('places-updated',updatePersonal)
   const counts={}
   const chain=p=>(p.d/1000).toFixed(2)+' km'
   const state=t=>$('searchState').textContent=t
@@ -80,8 +113,9 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     const signature=p=>JSON.stringify([p.lat,p.lon,p.type,p.name])
     const owned=new Set(manual.map(signature))
     const all=[...manual,...source.filter(p=>!owned.has(signature(p))),...found]
+    for(const p of personal)if(!owned.has(signature(p)))all.push(p)
     onItems(all)
-    const items=all.filter(p=>p.manual||p.imported||active.has(p.type)).sort((x,y)=>x.d-y.d)
+    const items=all.filter(p=>p.manual||p.privatePlace||p.imported||active.has(p.type)).sort((x,y)=>x.d-y.d)
     $('spotStrip').hidden=!items.length&&!photos.length
     $('spotTotal').textContent=items.length
     osm.hidden=$('badge').hidden&&!found.length
@@ -95,7 +129,8 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     for(const p of items){
       const row=document.createElement('button')
       const label=document.createElement('span'),dist=document.createElement('small')
-      label.textContent=(p.manual?'★ ':'')+p.name
+      if(p.privatePlace)row.className='myPlaceRow'
+      label.textContent=(p.manual?'★ ':p.privatePlace?'◆ ':'')+p.name
       dist.textContent=p.offRoute?'コース外':chain(p)
       row.append(spotSymbol(p.type),label,dist)
       row.onclick=()=>select(p)
@@ -122,15 +157,18 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   }
   $('pointType').onchange=previewKind
   function pick(enable){
-    if(enable&&(readOnly||saving))return
+    const personalDraft=!!cloud?.activityId&&myPlaces.signedIn()
+    if(enable&&((readOnly&&!personalDraft)||saving))return
+    addPersonal.textContent=enable?'取消':'＋ マイスポット'
     picking=enable
     $('addSpot').textContent=enable?'取消':'＋ 地点追加'
     map.pickSpot(enable?pos=>{
       pick(false)
-      select({...pos,d:spotDistance(route,pos),type:'note',name:'',comment:'',manual:true})
+      select({...pos,d:spotDistance(route,pos),type:'note',name:'',comment:'',manual:true,...(personalDraft?{personalDraft:true}:{})})
     }:null)
     draw()
   }
+  addPersonal.onclick=()=>pick(!picking)
   $('addSpot').onclick=()=>pick(!picking)
   $('places').onclick=()=>{pick(false);panel.showModal()}
   function select(p){
@@ -141,14 +179,17 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     editing=p
     focusPoint(p)
     const editable=p.manual&&!readOnly
-    $('pointTitle').textContent=editable?(p.id?'地点を編集':'地点を追加'):spotKinds[p.type]
+    storePersonal.hidden=!(editable&&p.id&&allowPlaces&&myPlaces.signedIn())
+    $('copyPoint').hidden=!!p.privatePlace
+    storageHint.textContent=p.personalDraft?'自分専用のクラウドに保存します。コースから約100m以内の地点が地図に表示されます。':cloud?'地点とコメントはこのルートのクラウド保存先に反映されます。':localHint
+    $('pointTitle').textContent=p.personalDraft?'マイスポットを追加':p.privatePlace?'マイスポット・'+spotKinds[p.type]:editable?(p.id?'地点を編集':'地点を追加'):spotKinds[p.type]
     $('chainage').textContent='最寄りのコース地点　'+chain(p)
     $('pointError').textContent=''
-    $('pointForm').hidden=!editable
-    $('pointInfo').hidden=editable
+    $('pointForm').hidden=!editable&&!p.personalDraft
+    $('pointInfo').hidden=editable||!!p.personalDraft
     if(p.offRoute)$('chainage').textContent='コースから100m以上離れた地点です'
     $('pointInfo').querySelector('b').textContent=p.name
-    $('pointInfo').querySelector('p').textContent=p.comment||(p.manual?'共有された地点':p.imported?'GPX内の地点':'OpenStreetMap 登録地点')
+    $('pointInfo').querySelector('p').textContent=p.comment||(p.privatePlace?'自分専用の地点':p.manual?'共有された地点':p.imported?'GPX内の地点':'OpenStreetMap 登録地点')
     $('pointName').value=p.name
     $('pointType').value=p.type
     previewKind()
@@ -157,7 +198,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     if(!editor.open)editor.showModal()
   }
   $('copyPoint').onclick=()=>{
-    if(readOnly||saving)return
+    if(readOnly||saving||!editing||editing.privatePlace)return
     const {lat,lon,d,type,name,comment,imported}=editing
     select({lat,lon,d,type,name,comment:imported?comment:'',manual:true,id:null})
   }
@@ -166,6 +207,32 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     $('pointForm').inert=value
     $('pointSave').disabled=$('pointDelete').disabled=value
     $('pointSave').textContent=value?'保存中…':'保存'
+  }
+  async function register(place){
+    if(saving||!allowPlaces||!myPlaces.signedIn())return
+    const target=editing
+    busy(true)
+    $('pointError').textContent=''
+    try{
+      const saved=await myPlaces.add(place)
+      if(saved&&editing===target){
+        editor.close()
+        notify('マイスポットに登録しました')
+      }
+    }catch(err){
+      if(editing===target)$('pointError').textContent=err.message||'通信状態をご確認ください。'
+    }finally{
+      if(editing===target)busy(false)
+    }
+  }
+  storePersonal.onclick=()=>{
+    if(!editing?.id||!editing.manual||readOnly)return
+    if(editing.name!==$('pointName').value||editing.type!==$('pointType').value||
+       (editing.comment||'')!==$('pointNote').value){
+      $('pointError').textContent='変更した内容を先に保存してから、もう一度開いてください。'
+      return
+    }
+    register(editing)
   }
   async function commit(next){
     if(readOnly||saving)return
@@ -205,12 +272,15 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   }
   $('pointForm').onsubmit=e=>{
     e.preventDefault()
+    if(!editing?.manual||editing.privatePlace)return
     const name=$('pointName').value.trim()
     if(!name){$('pointError').textContent='地点名を入力してください';return}
     const item={...editing,id:editing.id||'own-'+Date.now(),name,type:$('pointType').value,comment:$('pointNote').value.trim()}
+    if(editing.personalDraft){register(item);return}
     commit([...manual.filter(p=>p.id!==item.id),item])
   }
   $('pointDelete').onclick=()=>{
+    if(!editing?.manual||editing.privatePlace)return
     if(confirm('この地点とコメントを削除しますか？'))commit(manual.filter(p=>p.id!==editing.id))
   }
   search.onclick=async()=>{
@@ -236,6 +306,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     }
   }
   async function load(points,demo,waypoints=[],spotCloud=null){
+    clearPlaceEditor()
     editor.close()
     panel.close()
     editing=null
@@ -244,6 +315,9 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     readOnly=!!cloud&&typeof cloud.save!=='function'
     $('addSpot').disabled=$('copyPoint').disabled=$('photos').disabled=readOnly
     storageHint.textContent=cloud?'地点とコメントはこのルートのクラウド保存先に反映されます。':localHint
+    allowPlaces=!demo&&(!readOnly||!!cloud.activityId)
+    personal=allowPlaces?myPlaces.nearby(points):[]
+    addPersonal.hidden=!cloud?.activityId||!myPlaces.signedIn()
     job?.abort()
     job=null
     search.textContent='周辺施設を検索'

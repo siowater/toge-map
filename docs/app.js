@@ -282,7 +282,7 @@ const album=createPhotoAlbum(mapView,spots,p=>{
   mapView.inspect(p)
   render()
 })
-createGpxExport(()=>({points,items:facilities,title:el('name').textContent,demo:!currentFile}))
+createGpxExport(()=>({points,items:facilities.filter(item=>!item.privatePlace),title:el('name').textContent,demo:!currentFile}))
 el('demo').onclick=()=>{dialog.close();demo()}
 demo()
 createRoutes(()=>currentFile?.activityId?null:currentFile,openFile,notify)
