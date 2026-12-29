@@ -3,15 +3,16 @@
 ;(() => {
   const ns='http://www.w3.org/2000/svg'
   const dates=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'})
-  function linework(xml) {
-    const points=parseRoute(xml)
+  function linework({xml,preview,distance_m}) {
+    const points=preview?preview.flatMap((line,seg)=>line.map(([lon,lat])=>({seg,lon,lat}))):parseRoute(xml)
     if(points.length<2)throw Error('形状なし')
     let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity,meters=0
     for(const [i,p] of points.entries()){
-      if(i && points[i-1].seg===p.seg)meters+=distance(points[i-1],p)
+      if(!preview && i && points[i-1].seg===p.seg)meters+=distance(points[i-1],p)
       left=Math.min(left,p.lon); right=Math.max(right,p.lon)
       bottom=Math.min(bottom,p.lat); top=Math.max(top,p.lat)
     }
+    if(preview)meters=distance_m
     if(!Number.isFinite(meters)||meters<=0)throw Error('距離不明')
     const ratio=Math.cos((top+bottom)*Math.PI/360)
     const scale=Math.min(76/((right-left)*ratio),58/(top-bottom))
@@ -33,9 +34,9 @@
     parent.append(elem)
     return elem
   }
-  function render(thumb,metric,xml){
+  function render(thumb,metric,record){
     try{
-      const {path,meters,sx,sy,gx,gy}=linework(xml)
+      const {path,meters,sx,sy,gx,gy}=linework(record)
       const canvas=svg(thumb,'svg',{viewBox:'0 0 96 76','aria-hidden':'true'})
       svg(canvas,'path',{d:path,fill:'none',stroke:'#0b68b0','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'})
       const endsClose=Math.hypot(sx-gx,sy-gy)<7
@@ -67,7 +68,7 @@
     date.textContent=Number.isFinite(stamp)?'登録 '+dates.format(stamp):'登録日不明'
     info.append(name,metric,date)
     button.append(thumb,info)
-    render(thumb,metric,record.xml)
+    render(thumb,metric,record)
     return button
   }
 })()

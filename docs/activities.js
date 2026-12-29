@@ -1,4 +1,34 @@
 'use strict'
+// Both the shelf and the atlas request lightweight outlines first. Older
+// records keep their original segmented geometry until a preview is available.
+const activityTracks=(()=>{
+  const missing=e=>e?.code==='42703'||e?.code==='PGRST204'
+  function valid(preview){
+    return Array.isArray(preview)&&preview.length>0&&preview.every(line=>
+      Array.isArray(line)&&line.length>=2&&line.every(p=>Array.isArray(p)&&p.length===2&&
+        Number.isFinite(p[0])&&Math.abs(p[0])<=180&&Number.isFinite(p[1])&&Math.abs(p[1])<=90))
+  }
+  async function page(client,uid,start,count,signal,legacy=false){
+    const request=client.from('ride_activities')
+      .select('id,user_id,name,created_at,started_at,distance_m,route_id,'+(legacy?'xml':'preview'))
+      .eq('user_id',uid).order('created_at',{ascending:false}).order('id').range(start,start+count-1)
+    if(signal)request.abortSignal(signal)
+    const {data,error}=await request
+    if(!legacy&&missing(error))return page(client,uid,start,Math.min(count,10),signal,true)
+    if(error||!data||data.some(r=>r.user_id!==uid))throw Error()
+    return {data,legacy,count}
+  }
+  async function original(client,row,signal){
+    if(row.xml)return row.xml
+    const request=client.from('ride_activities').select('id,user_id,xml')
+      .eq('user_id',row.user_id).eq('id',row.id)
+    if(signal)request.abortSignal(signal)
+    const {data,error}=await request.single()
+    if(error||!data||data.id!==row.id||data.user_id!==row.user_id||!data.xml)throw Error()
+    return data.xml
+  }
+  return {missing,valid,page,original}
+})()
 // The private ride library never calls the route upload or public sharing APIs.
 function createActivities(getClient,getOwner,status,open,close){
   const $=id=>document.getElementById(id)
@@ -17,11 +47,13 @@ function createActivities(getClient,getOwner,status,open,close){
     <div id="activityRows"></div><button id="activityMore" hidden>さらに読み込む</button>`
   const rows=$('activityRows'),more=$('activityMore'),save=$('activitySave'),plan=$('activityPlan')
   const date=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'})
-  let generation=0,plansReady=false,plans=[],offset=0,source=null,busy=false
+  let openSequence=0,generation=0,plansReady=false,plans=[],offset=0,source=null,busy=false
+  const bulk=createBulkImport(shelf,getClient,getOwner,()=>list())
   const atlas=createRideAtlas(getClient,getOwner)
   $('atlasOpen').onclick=()=>atlas()
   function reset(){
     generation++
+    bulk.reset()
     rows.replaceChildren()
     more.hidden=true
     offset=0
@@ -65,16 +97,21 @@ function createActivities(getClient,getOwner,status,open,close){
     status('走行記録を読み込み中…')
     try{
       const [res,available]=await Promise.all([
-        client.from('ride_activities').select('id,user_id,name,xml,created_at,started_at,distance_m,route_id')
-          .eq('user_id',uid).order('created_at',{ascending:false}).order('id').range(offset,offset+9),
+        activityTracks.page(client,uid,offset,10),
         again?plansReady:getPlans(client,uid,token).catch(()=>false)
       ])
       if(token!==generation)return
       plansReady=available
       if(!available)plans=[]
       if(!again)prepare(uid,available)
-      if(res.error||!res.data||res.data.some(r=>r.user_id!==uid))throw Error()
-      for(const record of res.data)append(record,available)
+      for(const record of res.data){
+        if(!activityTracks.valid(record.preview)){
+          record.preview=null
+          try{record.xml=await activityTracks.original(client,record)}catch{}
+          if(token!==generation)return
+        }
+        append(record,available)
+      }
       offset+=res.data.length
       more.hidden=res.data.length<10
       status(!available?'計画一覧を取得できません。「更新」で再試行できます。':offset?notice:'まだ走行記録がありません。')
@@ -93,6 +130,7 @@ function createActivities(getClient,getOwner,status,open,close){
     try{
       const {data,error}=await operation()
       if(token!==generation)return
+      if(insert&&error?.code==='23505')return status('同じ走行記録はすでに保存されています。')
       if(error||(!insert&&!data?.length))throw Error()
       await list(false,insert?'走行記録を非公開で保存しました。':'')
     }catch{
@@ -108,23 +146,36 @@ function createActivities(getClient,getOwner,status,open,close){
     if(!source||!uid||source!==currentFile)return
     const {name,xml,activityInfo:{started_at,distance_m}}=source
     if(!confirm($('accountName').textContent+' に「'+name+'」を非公開で保存します。位置・時刻・センサー情報などを含むGPX全体を送信します。よろしいですか？'))return
-    change(()=>getClient().from('ride_activities').insert({
-      name,xml,user_id:uid,route_id:plan.value||null,distance_m,
-      started_at:started_at===null?null:new Date(started_at).toISOString()
-    }),true)
+    const data={name,xml,user_id:uid,route_id:plan.value||null,distance_m,
+      started_at:started_at===null?null:new Date(started_at).toISOString()}
+    change(async()=>{
+      const fields=await ridePreview.fields(xml)
+      if(getOwner()!==uid)throw Error()
+      const insert=body=>getClient().from('ride_activities').insert(body)
+      const result=await insert({...data,...fields})
+      return activityTracks.missing(result.error)&&getOwner()===uid?insert(data):result
+    },true)
   }
   function append(record,available){
     const {id,user_id,name,xml,created_at,started_at,route_id}=record
     const row=document.createElement('div')
     row.className='cloudRow'
     const file={name,xml,createdAt:created_at,activityId:id,spotCloud:{activityId:id,items:[]}}
-    const card=routeCard(file)
+    const card=routeCard({...file,preview:record.preview,distance_m:record.distance_m})
     const info=document.createElement('small')
     info.textContent=started_at?'走行日 '+date.format(new Date(started_at)):'走行日不明'
     card.querySelector('.routeDate').before(info)
-    card.onclick=()=>{
+    card.onclick=async()=>{
       if(user_id!==getOwner())return
-      try{open(file)}catch{status('走行記録を開けません。GPXの内容をご確認ください。')}
+      const token=generation,request=++openSequence
+      card.disabled=true
+      try{
+        const xml=await activityTracks.original(getClient(),record)
+        if(request!==openSequence||token!==generation||user_id!==getOwner()||!$('routes').open)return
+        open({...file,xml})
+      }catch{
+        if(request===openSequence&&token===generation)status('走行記録を開けません。通信とGPXの内容をご確認ください。')
+      }finally{card.disabled=false}
     }
     const tools=document.createElement('div')
     tools.className='cloudTools'

@@ -1,0 +1,8 @@
+#bulkPanel{margin:10px 0;padding:10px;border:1px solid #c6deea;border-radius:10px;background:#f4faff;overflow-wrap:anywhere}
+#accountHost #bulkChoose{width:100%;background:#006756;color:white;min-height:44px;border:1px solid #00584b;font-weight:bold;font-size:14px}
+#bulkPanel summary{padding:9px 2px 2px;cursor:pointer;color:#174f76}
+#bulkStatus:empty{display:none}
+#bulkStatus{font-weight:bold}
+#bulkReport ol{max-height:26vh;overflow:auto;padding-left:24px}
+#bulkReport li{padding-bottom:6px}
+#bulkPanel #bulkStop{color:#96391b}

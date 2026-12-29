@@ -5,23 +5,26 @@ function createRideAtlas(getClient,getOwner){
   const km=m=>(m/1000).toLocaleString('ja-JP',{minimumFractionDigits:1,maximumFractionDigits:1})+' km'
   // Retain only projected lines. A gap in the input is never a road.
   function track(row,isPlan=false){
-    const lines=[]
-    let prev,line
-    for(const p of parseRoute(row.xml)){
-      if(prev===undefined||prev!==p.seg){
-        line=[]
-        lines.push(line)
-        prev=p.seg
+    let parts=row.preview
+    if(!parts){
+      const lines=[]
+      let prev,line
+      for(const p of parseRoute(row.xml)){
+        if(prev===undefined||prev!==p.seg){
+          line=[]
+          lines.push(line)
+          prev=p.seg
+        }
+        line.push([p.lon,p.lat])
       }
-      line.push(ol.proj.fromLonLat([p.lon,p.lat]))
+      parts=lines.filter(l=>l.length>1)
     }
-    const parts=lines.filter(l=>l.length>1)
     if(!parts.length)throw Error()
     const time=new Date(row.started_at)
     const dated=row.started_at&&Number.isFinite(+time)
     return {id:row.id,name:row.name,meters:row.distance_m,isPlan,checked:true,
       year:dated?String(time.getFullYear()):'?',day:dated?date.format(time):'走行日不明',
-      feature:new ol.Feature(new ol.geom.MultiLineString(parts)),parts:parts.length}
+      feature:new ol.Feature(new ol.geom.MultiLineString(parts).transform('EPSG:4326','EPSG:3857')),parts:parts.length}
   }
   const stroke=(color,width,zIndex)=>new ol.style.Style({zIndex,stroke:new ol.style.Stroke({color,width,lineJoin:'round',lineCap:'round'})})
   return function show(compare){
@@ -95,9 +98,6 @@ function createRideAtlas(getClient,getOwner){
       const active=tracks.filter(t=>period(t)&&t.checked)
       const rides=active.filter(t=>!t.isPlan)
       const total=rides.reduce((n,t)=>n+t.meters,0)
-      // OpenLayers batches equal strokes at a shared z-index, losing repeated ink.
-      active.forEach((t,i)=>t.feature.setStyle(compare?
-        (t.isPlan?stroke('#075beb',9,0):stroke('#ff7000',5,1)):stroke(ink+'90',8,i)))
       source.clear(true)
       source.addFeatures(active.map(t=>t.feature))
       mapHost.dataset.segments=active.reduce((n,t)=>n+t.parts,0)
@@ -108,21 +108,38 @@ function createRideAtlas(getClient,getOwner){
       if(refit)fit()
     }
     function choices(){
-      rows.replaceChildren()
-      for(const t of tracks.filter(period)){
-        const label=document.createElement('label'),box=document.createElement('input')
-        box.type='checkbox'
-        box.checked=t.checked
-        box.onchange=()=>{t.checked=box.checked;render()}
-        const info=document.createElement('span'),detail=document.createElement('small')
-        detail.textContent=t.day+' ・ '+km(t.meters)
-        info.append(t.name,detail)
-        label.append(box,info)
-        rows.append(label)
+      const filtered=tracks.filter(period)
+      let offset=0
+      const more=document.createElement('button')
+      more.textContent='さらに表示'
+      rows.replaceChildren(more)
+      function append(){
+        const fragment=document.createDocumentFragment()
+        for(const t of filtered.slice(offset,offset+100)){
+          const label=document.createElement('label'),box=document.createElement('input')
+          box.type='checkbox'
+          box.checked=t.checked
+          box.onchange=()=>{t.checked=box.checked;render()}
+          const info=document.createElement('span'),detail=document.createElement('small')
+          detail.textContent=t.day+' ・ '+km(t.meters)
+          info.append(t.name,detail)
+          label.append(box,info)
+          fragment.append(label)
+        }
+        offset+=100
+        more.before(fragment)
+        more.hidden=offset>=filtered.length
       }
-      render()
+      more.onclick=append
+      append()
     }
     function ready(){
+      // Keep a stable z-index per ride. Sharing one stroke would batch
+      // overlapping paths, losing the darker highlighter effect.
+      tracks.forEach((t,i)=>{
+        const style=compare?(t.isPlan?stroke('#075beb',9,0):stroke('#ff7000',5,1)):stroke(ink+'90',8,i)
+        t.feature.setStyle(style)
+      })
       if(compare){
         for(const [i,id] of ['Plan','Ride'].entries()){
           const t=tracks[i],btn=$(id)
@@ -138,7 +155,7 @@ function createRideAtlas(getClient,getOwner){
         year.length=1
         for(const y of [...new Set(tracks.map(t=>t.year))].sort((a,b)=>b.localeCompare(a)))
           year.add(new Option(y==='?'?'走行日不明':y+'年',y))
-        choices()
+        render()
       }
     }
     if(!compare){
@@ -152,21 +169,24 @@ function createRideAtlas(getClient,getOwner){
           pen.setAttribute('aria-pressed',true)
           ink=color
           try{localStorage.setItem('toge.highlighter',ink)}catch{}
-          render(false)
+          for(const t of tracks)t.feature.getStyle().getStroke().setColor(ink+'90')
+          source.changed()
         }
         $('Pens').append(pen)
       }
       $('Filters').onclick=()=>{
         const panel=$('Panel'),button=$('Filters')
         panel.hidden=!panel.hidden
+        if(!panel.hidden&&!rows.childElementCount)choices()
         button.textContent=panel.hidden?'記録を選ぶ':'選択完了'
         button.setAttribute('aria-expanded',!panel.hidden)
         fit()
       }
-      year.onchange=choices
+      year.onchange=()=>{choices();render()}
       for(const id of ['All','None'])$(id).onclick=()=>{
         for(const t of tracks.filter(period))t.checked=id==='All'
         choices()
+        render()
       }
     }
     async function load(){
@@ -184,24 +204,38 @@ function createRideAtlas(getClient,getOwner){
             .eq('user_id',uid).eq('id',compare.route_id).abortSignal(signal).single()
           if(!current())return
           if(error||data?.user_id!==uid||data.id!==compare.route_id)throw Error()
-          tracks=[track(data,true),track(compare)]
+          const xml=await activityTracks.original(client,compare,signal)
+          if(!current())return
+          tracks=[track(data,true),track({...compare,preview:null,xml})]
         }else{
           const seen=new Set()
-          for(let start=0;current();start+=10){
-            const {data,error}=await client.from('ride_activities').select('id,user_id,name,xml,started_at,distance_m')
-              .eq('user_id',uid).order('created_at',{ascending:false}).order('id').range(start,start+9).abortSignal(signal)
+          let start=0,legacy=false,lastYield=performance.now()
+          while(current()){
+            const size=legacy?10:50
+            const page=await activityTracks.page(client,uid,start,size,signal,legacy)
             if(!current())return
-            if(error||!data||data.some(t=>t.user_id!==uid))throw Error()
+            const {data}=page
+            legacy=page.legacy
             const before=seen.size
             for(const row of data){
               if(seen.has(row.id))continue
               seen.add(row.id)
+              if(!activityTracks.valid(row.preview)){
+                row.preview=null
+                row.xml=await activityTracks.original(client,row,signal)
+                if(!current())return
+              }
               try{tracks.push(track(row))}catch{skipped++}
-              status.textContent=seen.size+'件 読み込み中…'
-              await new Promise(done=>setTimeout(done,0))
-              if(!current())return
+              if(performance.now()-lastYield>12){
+                status.textContent=seen.size+'件 読み込み中…'
+                await new Promise(done=>setTimeout(done,0))
+                if(!current())return
+                lastYield=performance.now()
+              }
             }
-            if(data.length<10)break
+            start+=data.length
+            status.textContent=seen.size+'件 読み込み中…'
+            if(data.length<page.count)break
             if(seen.size===before)throw Error()
           }
         }
