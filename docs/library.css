@@ -1,0 +1,17 @@
+#photoLibrary{width:460px;max-height:88dvh;padding:0 16px 16px;overflow-wrap:anywhere;color:#193e57}
+#photoLibrary .libHead{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;background:white;position:sticky;top:0;z-index:1}
+#photoLibrary p{font-size:13px;margin:8px 0;white-space:pre-wrap}
+#photoLibrary [role=status]:not(:empty){background:#fff4d8;padding:8px;position:sticky;top:64px;z-index:1}
+#photoLibrary button{min-height:42px;flex:none}
+#photoLibrary .libPrimary,#photoLibrary .libAlbum{width:100%;margin:6px 0}
+#photoLibrary .libAlbum{text-align:left;padding:12px;background:#eff7fd}
+#photoLibrary .libPrimary{background:#056ab0;color:white}
+#photoLibrary .libRow{display:flex;gap:8px;margin:10px 0}
+#photoLibrary input:not([type]),#photoLibrary textarea{width:100%;min-width:0;border-radius:6px;padding:8px;border:1px solid #9dbacc;font:16px system-ui}
+#photoLibrary label{display:block;padding:8px 0}
+#photoLibrary .libDanger{color:#91321e;margin:14px 0 0}
+#photoLibrary .libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:10px 0}
+#photoLibrary .libGrid button{padding:0;overflow:hidden;align-self:start}
+#photoLibrary .libGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#edf6fc}
+#photoLibrary .libGrid span{display:block;padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#photoLibrary .libPreview{display:block;width:100%;max-height:40dvh;object-fit:contain;margin:10px 0;background:#edf6fc}

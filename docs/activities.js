@@ -31,7 +31,7 @@ const activityTracks=(()=>{
   return {missing,valid,page,original}
 })()
 // The private ride library never calls the route upload or public sharing APIs.
-function createActivities(getClient,getOwner,status,open,close){
+function createActivities(getClient,getOwner,status,open,close,makeRide){
   const $=id=>document.getElementById(id)
   const shelf=$('activityShelf')
   shelf.innerHTML=`
@@ -215,7 +215,7 @@ function createActivities(getClient,getOwner,status,open,close){
     del.className='activityDelete'
     del.textContent='削除'
     del.onclick=()=>{
-      if(!confirm('「'+name+'」の走行記録を削除しますか？ 計画ルートと端末のファイルは残ります。'))return
+      if(!confirm('「'+name+'」の走行記録を削除しますか？ 計画ルート・イベント・アルバム・端末のファイルは残ります。'))return
       change(async()=>{
         const res=await getClient().from('ride_activities').delete().eq('user_id',user_id).eq('id',id).select('id')
         if(!res.error&&res.data?.length&&currentFile?.activityId===id)close()
@@ -244,6 +244,11 @@ function createActivities(getClient,getOwner,status,open,close){
       compare.onclick=()=>atlas(record)
       row.append(card,compare,sportTools,tools)
     }else row.append(card,sportTools,tools)
+    const album=document.createElement('button')
+    album.className='makeRideCopy'
+    album.textContent='イベントを作る'
+    album.onclick=()=>makeRide(record)
+    row.append(album)
     rows.append(row)
   }
   $('activityRefresh').onclick=()=>list()

@@ -181,7 +181,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     const editable=p.manual&&!readOnly
     storePersonal.hidden=!(editable&&p.id&&allowPlaces&&myPlaces.signedIn())
     $('copyPoint').hidden=!!p.privatePlace
-    storageHint.textContent=p.personalDraft?'自分専用のクラウドに保存します。コースから約100m以内の地点が地図に表示されます。':cloud?'地点とコメントはこのルートのクラウド保存先に反映されます。':localHint
+    storageHint.textContent=p.personalDraft?'自分専用のクラウドに保存します。コースから約100m以内の地点が地図に表示されます。':cloud?.eventId?'参加者全員がこの地点を閲覧・編集できます。':cloud?'自分の計画ルートに保存します。':localHint
     $('pointTitle').textContent=p.personalDraft?'マイスポットを追加':p.privatePlace?'マイスポット・'+spotKinds[p.type]:editable?(p.id?'地点を編集':'地点を追加'):spotKinds[p.type]
     $('chainage').textContent='最寄りのコース地点　'+chain(p)
     $('pointError').textContent=''
@@ -329,9 +329,10 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     busy(false)
     cloud=spotCloud
     readOnly=!!cloud&&typeof cloud.save!=='function'
-    $('addSpot').disabled=$('copyPoint').disabled=$('photos').disabled=readOnly
-    storageHint.textContent=cloud?'地点とコメントはこのルートのクラウド保存先に反映されます。':localHint
-    allowPlaces=!demo&&(!readOnly||!!cloud.activityId)
+    $('addSpot').disabled=$('copyPoint').disabled=readOnly
+    $('photos').disabled=readOnly||!!cloud?.eventId
+    storageHint.textContent=cloud?.eventId?'参加者全員がこの地点を閲覧・編集できます。':cloud?'自分の計画ルートに保存します。':localHint
+    allowPlaces=!demo&&!cloud?.eventId&&(!readOnly||!!cloud.activityId)
     personal=allowPlaces?myPlaces.nearby(points):[]
     addPersonal.hidden=!cloud?.activityId||!myPlaces.signedIn()
     job?.abort()
@@ -350,7 +351,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     state(found.length?'サンプル用の取得済みデータです。':'検索前です。手動登録した地点は常に一覧に残ります。')
     pick(false)
     album.reset()
-    if(readOnly)return
+    if(readOnly||cloud?.eventId)return
     try{
       const routeKey=await localSpotKey(points)
       if(route!==points)return

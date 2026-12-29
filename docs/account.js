@@ -15,24 +15,37 @@
   host.innerHTML=`
     <div class="authBar"><span id="accountName">接続を確認中…</span><button id="accountAction" disabled>Googleでログイン</button></div>
     <p id="accountState" role="status"></p>
-    <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">計画ルート</button><button id="activityTab">走行記録</button></div>
-    <button id="myPlacesButton" hidden>マイスポット</button><div id="activityShelf" hidden></div>
+    <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">計画ルート</button><button id="activityTab">走行記録</button><button id="teamTab">チーム</button></div>
+    <div class="personalTools"><button id="myPlacesButton" hidden>マイスポット</button><button id="myAlbumsButton" hidden>自分のアルバム</button></div><div id="activityShelf" hidden></div>
     <div id="cloudShelf" hidden>
-      <div class="cloudInfo"><strong>自分の計画ルート</strong><button id="cloudRefresh">更新</button></div>
-      <p>「この端末」でファイルを保存し、一覧の「計画ルートに保存」でクラウドへコピーできます。ここから開くと地点・コメントもクラウドに保存します。写真・動画は端末に残ります。</p>
+      <div class="cloudInfo"><strong id="shelfTitle">自分の計画ルート</strong><button id="cloudRefresh">更新</button></div>
+      <div id="teamInfo" hidden>
+        <button id="eventNew">コースなしで作成</button>
+        <p>コースを付けるときは「計画ルート」か「走行記録」で「イベントを作る」を選びます。参加者にはイベントのコース、共同地点・コメント、掲載写真が表示されます。</p>
+        <details><summary>参加するには</summary><p>下のIDを主催者に伝え、追加後に「更新」を押してください。</p>
+        <input id="myMemberId" readonly aria-label="自分のメンバーID"><button id="copyMemberId">IDをコピー</button></details>
+      </div>
+      <p id="planHint">新しい計画は「この端末」でファイルを保存し、一覧の「計画ルートに保存」でクラウドへコピーします。走行済みのGPXは「走行記録」から保存できます。</p>
       <input id="cloudQuery" type="search" placeholder="クラウドの全ルートを名前で検索" aria-label="クラウドのルート名">
       <div id="cloudRows"></div><button id="cloudMore" hidden>さらに読み込む</button>
     </div>`
   const action=$('accountAction'),rows=$('cloudRows'),more=$('cloudMore')
   const query=$('cloudQuery')
-  let client,share,owner=null,version=0,offset=0,opening=false,searchTimer
+  let client,share,manage,team=false,owner=null,version=0,offset=0,opening=false,searchTimer
   const status=t=>$('accountState').textContent=t
   const uploads=()=>document.querySelectorAll('#localList .cloudUpload').forEach(btn=>btn.hidden=!owner)
   window.addEventListener('routes-refreshed',uploads)
+  $('copyMemberId').onclick=async()=>{
+    if(!owner)return
+    try{await navigator.clipboard.writeText(owner);status('メンバーIDをコピーしました。')}
+    catch{$('myMemberId').select();status('IDを長押ししてコピーしてください。')}
+  }
+  const makeEvent=createRideCopy(()=>client,()=>owner)
+  $('eventNew').onclick=()=>makeEvent()
   const activities=createActivities(()=>client,()=>owner,status,file=>{
     routeLibrary.open(file)
     opening=file
-  },closeCloudRoute)
+  },closeCloudRoute,record=>makeEvent(record,true))
   $('activityTab').onclick=()=>{
     if(!owner)return
     reset()
@@ -41,15 +54,23 @@
   }
   window.addEventListener('library-open',()=>{
     if(owner&&!$('activityShelf').hidden)activities.list()
+    else if(owner&&team)list()
   })
   function tab(cloud,activity=false){
     if(!activity)activities.reset()
     $('activityShelf').hidden=!activity
     $('activityTab').setAttribute('aria-pressed',activity)
+    if(!cloud)team=false
+    $('teamInfo').hidden=!team
+    $('planHint').hidden=team
+    $('shelfTitle').textContent=team?'チームライド':'自分の計画ルート'
+    query.placeholder=team?'イベント名で検索':'クラウドの全ルートを名前で検索'
+    query.setAttribute('aria-label',query.placeholder)
+    $('teamTab').setAttribute('aria-pressed',team)
     $('localShelf').hidden=cloud||activity
     $('cloudShelf').hidden=!cloud
     $('localTab').setAttribute('aria-pressed',!cloud&&!activity)
-    $('cloudTab').setAttribute('aria-pressed',cloud)
+    $('cloudTab').setAttribute('aria-pressed',cloud&&!team)
     status('')
   }
   function reset(clearQuery=true){
@@ -67,26 +88,28 @@
     save.disabled=true
     save.textContent='GPX / KML を開くと保存できます'
   }
-  async function savePoints(record,next){
+  async function savePoints(record,next,viewer){
     const uid=record.user_id
-    if(!owner||owner!==uid||!record.spots_rev)throw Error('クラウドの一覧を更新して開き直してください。')
+    if(!owner||owner!==viewer||!record.spots_rev)throw Error('クラウドの一覧を更新して開き直してください。')
     const spots=cloudPoints.clean(next),spots_rev=crypto.randomUUID()
     const {error,data}=await client.from('ride_routes').update({spots,spots_rev})
       .eq('id',record.id).eq('user_id',uid).eq('spots_rev',record.spots_rev).select('spots_rev')
     if(error)throw Error('クラウドに保存できません。通信を確認して再度お試しください。')
-    if(owner!==uid||data?.[0]?.spots_rev!==spots_rev)
+    if(owner!==viewer||data?.[0]?.spots_rev!==spots_rev)
       throw Error('別の画面で変更または削除されました。マイページの「更新」でルートを開き直してください。')
     Object.assign(record,{spots,spots_rev})
   }
   function append(record){
+    const viewer=owner
     const row=document.createElement('div')
     row.className='cloudRow'
     const file={planOwner:record.user_id,name:record.name,xml:record.xml,createdAt:record.created_at}
     const card=routeCard(file)
     card.onclick=()=>{
+      if(viewer!==owner||!row.isConnected)return
       try{
         file.spotCloud={routeId:record.id,items:cloudPoints.clean(record.spots??[]),save:async next=>{
-          await savePoints(record,next)
+          await savePoints(record,next,viewer)
           file.spotCloud.items=record.spots
           showCount()
         }}
@@ -116,7 +139,7 @@
           (p.lat===q.lat&&p.lon===q.lon&&p.type===q.type&&p.name===q.name)))
         if(!added.length)return status('新しく追加できる地点はありません。同じ地点は上書きしません。')
         if(!confirm('「'+record.name+'」にこの端末の地点とコメントを'+added.length+'件追加しますか？ 既存の地点は上書きしません。'))return
-        await savePoints(record,previous.concat(added))
+        await savePoints(record,previous.concat(added),viewer)
         showCount()
         status('追加しました。クラウドのルートを開いて確認してください。')
         // A previously opened editor must not overwrite imported points.
@@ -128,7 +151,7 @@
     del.textContent='削除'
     del.className='cloudDelete'
     del.onclick=async()=>{
-      if(!owner||!confirm('「'+file.name+'」をクラウドから削除しますか？ 地点・コメントと共有リンクも削除します。端末の保存分には影響しません。'))return
+      if(owner!==viewer||!confirm('「'+file.name+'」をクラウドから削除しますか？ この計画の地点・コメントと共有リンクも削除します。走行記録・イベント・アルバム・端末の保存分は残ります。'))return
       del.disabled=true
       const token=version
       const {error,data}=await client.from('ride_routes').delete().eq('user_id',owner).eq('id',record.id).select('id')
@@ -138,7 +161,11 @@
       if(currentFile?.spotCloud?.routeId===record.id)closeCloudRoute()
       await list()
     }
-    tools.append(merge,send,del)
+    const create=document.createElement('button')
+    create.className='makeRideCopy'
+    create.textContent='イベントを作る'
+    create.onclick=()=>makeEvent(record)
+    tools.append(create,merge,send,del)
     row.append(card,tools)
     rows.append(row)
   }
@@ -151,22 +178,42 @@
     more.hidden=true
     status('クラウドを読み込み中…')
     const term=query.value.trim()
-    const request=client.from('ride_routes').select('id,user_id,name,xml,created_at,spots,spots_rev').eq('user_id',uid)
+    const fields='id,user_id,name,xml,created_at,spots,spots_rev'
+    const request=team?client.from('ride_events').select('id,owner_id,name,xml,created_at,spots,spots_rev,held_on,status'):
+      client.from('ride_routes').select(fields).eq('user_id',uid)
     // PostgREST treats * as a wildcard in ILIKE. Escape a literal substring for ~* instead.
     if(term)request.filter('name','imatch',term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&'))
     const {data,error}=await request.order('created_at',{ascending:false}).order('id').range(offset,offset+9)
     if(token!==version)return
-    if(error||!data||data.some(row=>row.user_id!==uid)){
+    if(error||!data||data.some(row=>team?!row.owner_id:row.user_id!==uid)){
       more.hidden=!again
       return status('一覧を取得できません。通信とログイン状態を確認し、もう一度お試しください。')
     }
-    for(const record of data)append(record)
+    for(const record of data){
+      if(team){
+        const row=createEventRow(record,client,()=>owner,manage,status,file=>{
+          routeLibrary.open(file)
+          opening=file
+        },()=>{
+          if(currentFile?.spotCloud?.eventId===record.id)closeCloudRoute()
+          if(team&&rows.contains(row))list()
+        })
+        rows.append(row)
+      }else append(record)
+    }
     offset+=data.length
     more.hidden=data.length<10
-    status(offset?'':term?'該当するルートがありません':'まだルートがありません。「この端末」からコピーできます。')
+    status(offset?'':term?'該当する項目がありません':team?'参加中のイベントはありません。':'まだルートがありません。「この端末」からコピーできます。')
   }
   $('localTab').onclick=()=>{reset();tab(false)}
-  $('cloudTab').onclick=$('cloudRefresh').onclick=()=>list()
+  function switchShelf(value){
+    if(team!==value)query.value=''
+    team=value
+    list()
+  }
+  $('cloudTab').onclick=()=>switchShelf(false)
+  $('teamTab').onclick=()=>switchShelf(true)
+  $('cloudRefresh').onclick=()=>list()
   more.onclick=()=>list(true)
   function search(e){
     reset(false)
@@ -195,11 +242,17 @@
     if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。地点は「計画ルート」から追加できます。':'保存できません。通信とファイルサイズをご確認ください。')
     await list()
   })
+  $('myAlbumsButton').onclick=()=>{
+    if(window.openPhotoLibrary)window.openPhotoLibrary(null)
+    else status('アルバムを読み込めません。通信を確認し、ページを再読み込みしてください。')
+  }
   $('myPlacesButton').onclick=()=>window.myPlaces.show()
   function sessionChanged(session){
     const user=session?.user
     if(owner!==(user?.id||null)){
       window.dispatchEvent(new Event('toge-user-change'))
+      window.closePhotoLibrary?.()
+      $('teamPanel').close()
       $('sharePanel').close()
       if(opening && currentFile===opening)closeCloudRoute()
       opening=false
@@ -207,11 +260,13 @@
       tab(false)
     }
     owner=user?.id||null
+    $('myMemberId').value=owner||''
     $('accountTabs').hidden=!owner
     $('accountName').textContent=owner?(user.email||'ログイン中'):'端末内のルートは自動送信されません'
     action.textContent=owner?'ログアウト':'Googleでログイン'
     action.disabled=false
     uploads()
+    $('myAlbumsButton').hidden=!owner
     $('myPlacesButton').hidden=!owner
     window.myPlaces.setUser(client,owner)
   }
@@ -262,6 +317,8 @@
       client=window.supabase.createClient(config.url,config.publishableKey,{
         auth:{flowType:'pkce',detectSessionInUrl:true,storageKey:'toge-account-'+new URL(config.url).hostname}
       })
+      window.setupPhotoLibrary?.(client,()=>owner)
+      manage=createTeamManager(client,()=>owner)
       share=cloudPoints.manager(client,()=>owner)
       client.auth.onAuthStateChange((event,session)=>sessionChanged(session))
       const {data,error}=await client.auth.getSession()

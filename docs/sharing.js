@@ -6,15 +6,24 @@
   label.id='storageLabel'
   $('length').before(label)
   $('activityVideo').onclick=()=>$('videoFile').click()
+  const albumButton=document.createElement('button')
+  albumButton.id='eventAlbumButton'
+  albumButton.textContent='アルバム'
+  albumButton.hidden=true
+  $('photos').after(albumButton)
   let pageVersion=0,switching=false
   window.addEventListener('toge-route',({detail})=>{
     pageVersion++
+    const event=!!detail?.eventId
+    $('photos').hidden=event
+    albumButton.hidden=!event
+    albumButton.onclick=event?detail.openAlbum:null
     const activity=!!detail?.activityId
     const shared=!!detail&&!detail.save&&!activity
     $('activityVideo').hidden=!activity
     document.body.classList.toggle('activityMode',activity)
     document.body.classList.toggle('sharedMode',shared)
-    label.textContent=activity?'走行記録・非公開':shared?'共有・閲覧用':detail?'クラウド':''
+    label.textContent=detail?.eventId?'イベント・共同地点':activity?'走行記録・非公開':shared?'共有・閲覧用':detail?'クラウド':''
     if(!shared&&!switching&&location.hash.startsWith('#share='))history.replaceState(null,'',location.pathname)
   })
 
@@ -99,6 +108,14 @@
       const {record}=ctx
       const snapshot={route_id:record.id,name:record.name,xml:ctx.xml,
         spots:ctx.items.map((p,i)=>({...p,id:'shared-'+i}))}
+      const {data:latest,error:verifyError}=await client.from('ride_routes').select('id,spots_rev')
+        .eq('id',record.id).eq('user_id',record.user_id)
+      if(!valid(ctx))return
+      if(verifyError||!latest)throw Error()
+      if(!latest.some(r=>r.id===record.id&&r.spots_rev===ctx.rev)){
+        state.textContent='コースまたは地点が変更されました。計画ルートの一覧を更新してください。'
+        return
+      }
       const {data,error}=await client.from('route_shares').insert(snapshot).select('token')
       if(error||!data?.[0]?.token)throw Error()
       display(ctx,data[0].token)
@@ -124,9 +141,9 @@
       try{await navigator.share({title:'峠マップ',text:ctx.record.name,url:url.value})}
       catch(e){if(e.name!=='AbortError'&&valid(ctx))state.textContent='リンクをコピーして送ってください。'}
     })
-    dialog.onclose=()=>{active=null;url.value='';$('shareName').textContent=''}
+    dialog.onclose=()=>{if(dialog.open)return;active=null;url.value='';$('shareName').textContent=''}
     return async record=>{
-      const ctx=active={record}
+      const ctx=active={record,rev:record.spots_rev}
       $('shareName').textContent=record.name
       $('shareReady').hidden=$('createShare').hidden=$('shareNotice').hidden=true
       state.textContent='共有状況を確認中…'
