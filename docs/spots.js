@@ -195,7 +195,23 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     previewKind()
     $('pointNote').value=p.comment||''
     $('pointDelete').hidden=!p.id
+    $('viewSpot').hidden=!!p.manual&&!p.id
     if(!editor.open)editor.showModal()
+  }
+  $('viewSpot').onclick=()=>{
+    if(saving||!editing)return
+    const point=editing
+    if(!$('pointForm').hidden&&(point.name!==$('pointName').value||
+       point.type!==$('pointType').value||(point.comment||'')!==$('pointNote').value)){
+      $('pointError').textContent='地図に移る前に、変更した内容を保存してください。'
+      return
+    }
+    editor.close()
+    if(!$('videoDock').hidden){
+      $('videoToggle').click()
+      focusPoint(point)
+    }
+    map.focusSpot(point)
   }
   $('copyPoint').onclick=()=>{
     if(readOnly||saving||!editing||editing.privatePlace)return

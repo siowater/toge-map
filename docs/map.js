@@ -171,6 +171,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   }
   let points=[],xy=[],lastA,lastB,clipStart,clipEnd
   function fit(){
+    clearSpotFocus()
     stop()
     if(points.length)view.fit(ol.extent.boundingExtent(xy),{padding:[48,46,48,46],maxZoom:16})
   }
@@ -190,6 +191,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     pin(footage,lo,'#8735bf','▶',2)
   }
   function focusClip(){
+    clearSpotFocus()
     if(footage.getSource().isEmpty())return
     stop()
     map.updateSize()
@@ -241,6 +243,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     return distance
   }
   function inspect(cursor){
+    clearSpotFocus()
     if(!syncing)stop()
     if(!cursor)return
     const coord=project(cursor),pixel=map.getPixelFromCoordinate(coord)
@@ -259,10 +262,33 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   spotLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2'
   host.append(spotLayer)
   let spots=[],selectSpot,countSpots,spotPicker=null,lastTransform='',lastCounts=''
+  let focusedSpot=null
+  function clearSpotFocus(){
+    if(!focusedSpot)return
+    focusedSpot.button?.remove()
+    focusedSpot=null
+    lastTransform=''
+    map.render()
+  }
+  function focusSpot(item){
+    stop()
+    view.cancelAnimations()
+    map.updateSize()
+    clearSpotFocus()
+    // A facility can also come from the 'next stop' row while its category is hidden.
+    focusedSpot=spots.find(spot=>spot.item===item)||{item,coord:project(item)}
+    lastTransform=''
+    if(view.getZoom()<16)view.setZoom(16)
+    view.setCenter(focusedSpot.coord)
+    map.render()
+  }
   function setSpots(items,onSelect,onCount){
+    const keep=focusedSpot?.item
+    focusedSpot=null
     spotLayer.replaceChildren()
     spots=items.map(item=>({item,coord:project(item)}))
       .sort((a,b)=>Number(b.item.manual)-Number(a.item.manual))
+    if(keep)focusedSpot=spots.find(spot=>spot.item===keep)||null
     selectSpot=onSelect
     countSpots=onCount
     lastTransform=lastCounts=''
@@ -278,7 +304,8 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     const limit=Math.max(4,Math.min(36,Math.floor(w*h/8500)))
     const inside=[]
 
-    for(const spot of spots){
+    const candidates=focusedSpot?[focusedSpot,...spots.filter(s=>s!==focusedSpot)]:spots
+    for(const spot of candidates){
       const [x,y]=map.getPixelFromCoordinate(spot.coord)
       if(x>=0&&x<w&&y>=0&&y<h){
 
@@ -287,7 +314,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     }
     const occupied=[]
     for(const {spot,x,y} of inside){
-      if(occupied.length>=limit||(!spot.item.manual&&inside.length>limit)||
+      if(occupied.length>=limit||(spot!==focusedSpot&&!spot.item.manual&&inside.length>limit)||
          occupied.some(p=>Math.abs(x-p.x)<32&&Math.abs(y-p.y)<32)){
         spot.button?.remove()
         continue
@@ -305,6 +332,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
       button.style.left=(x-14)+'px'
       button.style.top=(y-(y>40?36:14))+'px'
       button.classList.toggle('raised',y>40)
+      button.classList.toggle('focusedSpot',spot===focusedSpot)
       if(!button.parentNode)spotLayer.append(button)
     }
     const counts=[occupied.length,inside.length,limit]
@@ -342,6 +370,7 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
     btn('here').lastChild.textContent='現在地'
   }
   function locate(repeat){
+    clearSpotFocus()
     stop()
     if(!navigator.geolocation||!window.isSecureContext)return notify('現在地にはHTTPSまたはlocalhostでの接続が必要です')
     following=repeat
@@ -375,5 +404,5 @@ window.createRideMap = function (onPick, notify, onLocation = ()=>{}) {
   btn('here').onclick=()=>locate(false)
   follow.onclick=()=>following?stop():locate(true)
   map.on('pointerdrag',()=>{if(following){stop();notify('地図の操作により追従を解除しました')}})
-  return {setSync,clip,focusClip,setRoute,show,inspect,setColors,setSpots,pickSpot}
+  return {setSync,clip,focusClip,setRoute,show,inspect,setColors,setSpots,pickSpot,focusSpot}
 }

@@ -1,4 +1,7 @@
-#accountHost{font-size:13px;color:#375d75}
+#accountHost{font-size:13px;color:#375d75;display:grid;grid-template-columns:minmax(0,1fr)}
+/* Keep changing status messages below the tab controls. */
+#accountState{order:1}
+#cloudShelf,#activityShelf{order:2}
 #accountHost .authBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf6fc;padding:8px;border-radius:7px}
 #accountName{overflow-wrap:anywhere;min-width:0}
 #accountHost button{font-size:13px}

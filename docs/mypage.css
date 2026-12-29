@@ -1,4 +1,4 @@
-#routes{width:560px;max-width:94vw;max-height:92dvh;padding:16px 18px 20px;overscroll-behavior:contain}
+#routes{width:560px;max-width:94vw;height:92vh;height:92dvh;max-height:92dvh;overflow-y:auto;scrollbar-gutter:stable;padding:16px 18px 20px;overscroll-behavior:contain}
 #routes button{min-height:40px;overflow-wrap:anywhere}
 #routes .libraryTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 #routes .libraryTop h2{font-size:19px;color:#134a70}

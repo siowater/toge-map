@@ -31,6 +31,9 @@
 #pointDelete,#pointError{color:#ae381a}
 #pointSave{width:65%}
 #pointInfo{overflow-wrap:anywhere}
+#viewSpot{width:100%;margin-top:12px;background:#056ab0;color:white;border-color:#056ab0;min-height:44px;font-weight:bold}
+#map .spotPin.focusedSpot{outline:3px solid #083962;box-shadow:0 0 0 6px #fff,0 0 0 10px #0089f052;z-index:1}
+#map .spotPin.focusedSpot.raised:after{border-top-color:#083962}
 @media(max-width:370px){.spotsBar{padding:4px 6px}.spotsBar button{padding:7px;font-size:12px}#density{font-size:11px}}
 @media(max-height:690px){.spotsBar{padding:2px 6px}#profile{height:97px}}
 
