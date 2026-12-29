@@ -82,7 +82,7 @@ function distance(p,q){
     Math.cos(p.lat*r)*Math.cos(q.lat*r)*Math.sin((p.lon-q.lon)*r/2)**2
   return 12742000*Math.asin(Math.min(1,Math.sqrt(h)))
 }
-function loadRoute(list,name,demo=false,waypoints=[]){
+function loadRoute(list,name,demo=false,waypoints=[],spotCloud=null){
   let prev,d=0
   for(const p of list){
     if(prev && prev.seg===p.seg)d+=distance(prev,p)
@@ -104,7 +104,8 @@ function loadRoute(list,name,demo=false,waypoints=[]){
   profile.setRoute(points)
   cursor=at(demo?d*.37:0)
   gpsD=undefined
-  spots.load(list,demo,waypoints)
+  spots.load(list,demo,waypoints,spotCloud)
+  window.dispatchEvent(new CustomEvent('toge-route',{detail:spotCloud}))
   a=b=null
   render()
   if(list.some(p=>p.ele==null))supplement(list,request.signal)
@@ -203,7 +204,7 @@ let currentFile=null
 function openFile(file){
   let waypoints=[]
   const list=parseRoute(file.xml,items=>{waypoints=items})
-  loadRoute(list,file.name,false,waypoints)
+  loadRoute(list,file.name,false,waypoints,file.spotCloud)
   currentFile=file
 }
 el('file').onchange=async e=>{

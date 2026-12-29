@@ -39,10 +39,23 @@ window.spotButton=item=>{
   b.append(spotSymbol(item.type))
   return b
 }
+async function localSpotKey(points){
+  const coords=new Float64Array(points.length*3)
+  points.forEach((p,i)=>{coords[3*i]=p.lat;coords[3*i+1]=p.lon;coords[3*i+2]=p.seg})
+  const digest=await crypto.subtle.digest('SHA-256',coords)
+  return 'toge.spots.v1.'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+}
+window.localSpotsFor=async xml=>{
+  const key=await localSpotKey(parseRoute(xml))
+  return JSON.parse(localStorage.getItem(key)||'[]')
+}
 function createSpots(map,chart,focusPoint,onItems=()=>{}){
   const $=id=>document.getElementById(id)
   const panel=$('placesPanel'),editor=$('spotEditor'),search=$('lookup')
   let route,manual=[],source=[],found=[],key,job,editing,picking=false
+  let cloud=null,readOnly=false,saving=false
+  const storageHint=$('pointForm').querySelector('p')
+  const localHint=storageHint.textContent
   const active=new Set(autoKinds)
   let photos=[],onPhoto
   function setPhotos(list,open){
@@ -109,6 +122,7 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   }
   $('pointType').onchange=previewKind
   function pick(enable){
+    if(enable&&(readOnly||saving))return
     picking=enable
     $('addSpot').textContent=enable?'取消':'＋ 地点追加'
     map.pickSpot(enable?pos=>{
@@ -120,19 +134,21 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
   $('addSpot').onclick=()=>pick(!picking)
   $('places').onclick=()=>{pick(false);panel.showModal()}
   function select(p){
+    if(saving)return
     if(p.isPhoto){onPhoto(p);return}
     panel.close()
     if(picking)pick(false)
     editing=p
     focusPoint(p)
-    $('pointTitle').textContent=p.manual?(p.id?'地点を編集':'地点を追加'):spotKinds[p.type]
+    const editable=p.manual&&!readOnly
+    $('pointTitle').textContent=editable?(p.id?'地点を編集':'地点を追加'):spotKinds[p.type]
     $('chainage').textContent='最寄りのコース地点　'+chain(p)
     $('pointError').textContent=''
-    $('pointForm').hidden=!p.manual
-    $('pointInfo').hidden=p.manual
+    $('pointForm').hidden=!editable
+    $('pointInfo').hidden=editable
     if(p.offRoute)$('chainage').textContent='コースから100m以上離れた地点です'
     $('pointInfo').querySelector('b').textContent=p.name
-    $('pointInfo').querySelector('p').textContent=p.comment||(p.imported?'GPX内の地点':'OpenStreetMap 登録地点')
+    $('pointInfo').querySelector('p').textContent=p.comment||(p.manual?'共有された地点':p.imported?'GPX内の地点':'OpenStreetMap 登録地点')
     $('pointName').value=p.name
     $('pointType').value=p.type
     previewKind()
@@ -141,10 +157,37 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     if(!editor.open)editor.showModal()
   }
   $('copyPoint').onclick=()=>{
+    if(readOnly||saving)return
     const {lat,lon,d,type,name,comment,imported}=editing
     select({lat,lon,d,type,name,comment:imported?comment:'',manual:true,id:null})
   }
-  function commit(next){
+  function busy(value){
+    saving=value
+    $('pointForm').inert=value
+    $('pointSave').disabled=$('pointDelete').disabled=value
+    $('pointSave').textContent=value?'保存中…':'保存'
+  }
+  async function commit(next){
+    if(readOnly||saving)return
+    if(cloud){
+      const target=route
+      busy(true)
+      $('pointError').textContent=''
+      try{
+        await cloud.save(next)
+        if(route!==target)return
+        manual=next
+        editor.close()
+        draw()
+      }catch(error){
+        if(route!==target)return
+        $('pointError').textContent=error.message||'クラウドに保存できませんでした。'
+        if(!editor.open)editor.showModal()
+      }finally{
+        if(route===target)busy(false)
+      }
+      return
+    }
     try{
       if(!key)throw Error()
       if((localStorage.getItem(key)||'[]')!==JSON.stringify(manual)){
@@ -192,14 +235,22 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
       }
     }
   }
-  async function load(points,demo,waypoints=[]){
+  async function load(points,demo,waypoints=[],spotCloud=null){
+    editor.close()
+    panel.close()
+    editing=null
+    busy(false)
+    cloud=spotCloud
+    readOnly=!!cloud&&typeof cloud.save!=='function'
+    $('addSpot').disabled=$('copyPoint').disabled=$('photos').disabled=readOnly
+    storageHint.textContent=cloud?'地点とコメントはこのルートのクラウド保存先に反映されます。':localHint
     job?.abort()
     job=null
     search.textContent='周辺施設を検索'
     photos=[]
     route=points
     key=null
-    manual=[]
+    manual=cloud?cloud.items:[]
     source=waypoints.map(p=>{
       const d=spotDistance(points,p)
       const offRoute=distance(p,at(d))>100
@@ -209,18 +260,19 @@ function createSpots(map,chart,focusPoint,onItems=()=>{}){
     state(found.length?'サンプル用の取得済みデータです。':'検索前です。手動登録した地点は常に一覧に残ります。')
     pick(false)
     album.reset()
+    if(readOnly)return
     try{
-      const coords=new Float64Array(points.length*3)
-      points.forEach((p,i)=>{coords[3*i]=p.lat;coords[3*i+1]=p.lon;coords[3*i+2]=p.seg})
-      const digest=await crypto.subtle.digest('SHA-256',coords)
+      const routeKey=await localSpotKey(points)
       if(route!==points)return
-      key='toge.spots.v1.'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
-      album.load(key,points)
+      album.load(routeKey,points)
+      if(cloud)return
+      key=routeKey
       manual=JSON.parse(localStorage.getItem(key)||'[]')
       draw()
     }catch{
+      if(route!==points)return
       key=null
-      state('端末内の地点を読み込めません。ブラウザの設定をご確認ください。')
+      state(cloud?'この端末の写真を読み込めません。':'端末内の地点を読み込めません。ブラウザの設定をご確認ください。')
     }
   }
   window.addEventListener('toge-restored',()=>{

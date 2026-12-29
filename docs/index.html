@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/ol.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="spots.css?v=gpx1">
-<link rel="stylesheet" href="photos.css?v=media1"><link rel="stylesheet" href="video.css?v=sync1"><link rel="stylesheet" href="mypage.css"><link rel="stylesheet" href="account.css">
+<link rel="stylesheet" href="photos.css?v=media1"><link rel="stylesheet" href="video.css?v=sync1"><link rel="stylesheet" href="mypage.css"><link rel="stylesheet" href="account.css?v=share1">
 <body>
 <main>
 <header>
@@ -43,12 +43,14 @@
 <div class="stats"><div><span id="distanceLabel">全長</span><b id="distance"></b> km</div><div>標高差<b id="height"></b> m</div><div>平均勾配<b id="grade"></b> %</div><div>最大勾配<small> 100m</small><b id="max"></b> %</div></div>
 </section>
 </main>
+<div id="shareError" role="alert" hidden>共有ルートを開けません。リンクの有効性と通信を確認してください。<button id="shareDismiss">閉じる</button></div>
 <div id="toast" role="status" hidden></div>
 <dialog><form method="dialog"><button>閉じる</button></form><h2>峠マップの使い方</h2>
-<p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイページ」の「この端末」で保存を選んだファイルだけ、この端末のブラウザに残ります。クラウド設定済みの環境では、ログイン後に自分でコピーしたファイルだけ別端末から開けます。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
+<p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイページ」の「この端末」で保存を選んだファイルだけ、この端末のブラウザに残ります。「クラウドに保存」でファイルと手動地点・コメントをコピーできます。クラウドから開いたルートの地点は保存時にクラウドへ反映します。端末版と自動同期はしません。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
+<p>マイページの「クラウド」から「端末の地点を追加」で以前の地点を取り込めます。「共有」で発行したリンクは作成時点の内容です。「共有を停止」で新たな閲覧を止められます。</p>
 <p>「写真・動画」でアルバムを開きます。コースから500m以内のGPS付き写真は地図上の撮影位置と最寄りのコース地点に表示します。位置が不明なときは写真を開いて地図をタップして指定できます。写真とそのコメントはこのブラウザ内だけに保存され、GPXとバックアップには入りません。ルートを削除しても写真は残ります。同じ経路のファイルを開くと再表示できます。</p>
 <p>動画を選ぶと、動画の日時と長さを走行GPXの記録時刻に照合します。「撮影区間を表示」で地図とグラフに紫色の区間を表示します。動画を再生すると赤い印が動き、グラフをなぞると再生位置を変更できます。「地図のみ」で通常の区間選択に戻ります。手動指定の場合は一定速度で位置を推定します。計画ルートや編集済み動画は「グラフで区間を選ぶ」で2点を指定し「決定」を押してください。動画は1本ずつ、ルートを開いている間だけ利用します。</p>
-<p>「補給・地点」からコース沿いを検索できます。混雑時は自動取得のアイコンを隠します。地図・グラフをそれぞれ拡大するか、一覧から選んでください。「地点追加」で地図をタップすると、自分の地点をコース別にこのブラウザに保存します。マイページからファイルを削除しても地点は残り、同じ経路を開くと再表示されます。</p><p>「現在地」で測位すると、自販機・トイレ・コンビニごとに次の地点までの距離が出ます。「追従」で更新します。GPX・KMLの順方向に沿って最寄りのコース地点までを測り、寄り道は含みません。往復や交差では別の区間に合う場合があります。表示をオフにした種類も計算に含めます。「—」はこの先の登録・検索結果がない状態です。</p><p>「区間選択」で坂の入口から頂上までドラッグします。2点タップでも選べます。「なぞる」では赤い印だけが動きます。地図とグラフの境界を上下に動かすと高さが変わります。</p>
+<p>「補給・地点」からコース沿いを検索できます。混雑時は自動取得のアイコンを隠します。地図・グラフをそれぞれ拡大するか、一覧から選んでください。「地点追加」で地図をタップすると、自分の地点をコース別に追加できます。端末のファイルを削除しても端末の地点は残ります。クラウドのルートを削除すると、そのクラウド地点と共有リンクも消えます。</p><p>「現在地」で測位すると、自販機・トイレ・コンビニごとに次の地点までの距離が出ます。「追従」で更新します。GPX・KMLの順方向に沿って最寄りのコース地点までを測り、寄り道は含みません。往復や交差では別の区間に合う場合があります。表示をオフにした種類も計算に含めます。「—」はこの先の登録・検索結果がない状態です。</p><p>「区間選択」で坂の入口から頂上までドラッグします。2点タップでも選べます。「なぞる」では赤い印だけが動きます。地図とグラフの境界を上下に動かすと高さが変わります。</p>
 <p>グラフは2本指で拡大・移動できます。PCはホイールで拡大。「全幅」で戻ります。勾配色は100mを目安に計算し、灰色は標高不明です。最大勾配は選択内で最も勾配が大きい連続100mの値です。100m未満なら「—」です。</p>
 <p>地図と標高の取得時に対象地域のタイルを国土地理院にリクエストします。補完標高は国土地理院の標高タイル（DEM10B）を加工した地表の推定値で、トンネルや橋では道路と異なります。</p>
 <p>「補給・地点」→「GPXを書き出す」で地点を選び、全経路をGPX 1.1形式で保存できます。元ファイルの時刻・拡張データ等は引き継ぎません。ファイル由来の地点は読み取り専用で、必要なら自分の地点にコピーできます。</p><p>iPhoneでは配信先をSafariで開き、共有 → ホーム画面に追加 → ウェブアプリとして開く → 追加で登録します。</p>
@@ -57,6 +59,24 @@
 <p>背景地図　<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a><br>サンプル経路　© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>（ODbL） / OSRM。標高は架空です。走行案内には使えません。</p>
 <button id="demo">サンプルに戻る</button></dialog>
 
+<dialog id="sharePanel" aria-labelledby="shareTitle">
+  <div class="libraryTop"><h2 id="shareTitle">ルートを共有</h2><form method="dialog"><button>閉じる</button></form></div>
+  <strong id="shareName"></strong>
+  <div id="shareNotice" hidden>
+    <p id="shareCount"></p>
+    <p>リンクを知っている人はログインなしで閲覧・保存できます。転送先からも開けます。</p>
+    <p>ファイル名、出発地・到着地を含む全経路、標高、地点名とコメントを共有します。自宅や個人情報が含まれていないかご確認ください。</p>
+    <p>走行時刻、心拍、写真、動画は含めません。作成後の変更も反映されません。</p>
+  </div>
+  <p id="shareState" role="status"></p>
+  <button id="createShare" hidden>リンクを作成</button>
+  <div id="shareReady" hidden>
+    <p>リンクを知っている人は誰でも閲覧・保存できます。</p>
+    <input id="shareUrl" aria-label="共有リンク" readonly>
+    <div><button id="sendShare">共有する</button> <button id="copyShare">リンクをコピー</button></div>
+    <button id="stopShare">共有を停止</button>
+  </div>
+</dialog>
 <dialog id="placesPanel" class="spotPanel">
 <form method="dialog"><button>閉じる</button></form>
 <h2>補給・地点</h2>
@@ -129,5 +149,5 @@
 <div id="photoActions"><button id="photoDelete">削除</button><button id="photoSave">コメントを保存</button></div>
 <p id="photoError" role="alert"></p>
 </dialog>
-<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=sync1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js"></script><script src="routes.js?v=mypage1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=photos1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=sync1"></script><script src="cloud-config.js"></script><script src="account.js"></script>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=sync1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js"></script><script src="routes.js?v=mypage1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=share1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=media1"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=share1"></script><script src="cloud-config.js"></script><script src="sharing.js?v=1"></script><script src="account.js?v=share1"></script>
 </body></html>

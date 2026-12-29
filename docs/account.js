@@ -18,13 +18,13 @@
     <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">クラウド</button></div>
     <div id="cloudShelf" hidden>
       <div class="cloudInfo"><strong>自分のルート</strong><button id="cloudRefresh">更新</button></div>
-      <p>クラウドに登録した日付を表示します。手動地点や写真は端末に残ります。</p>
+      <p>クラウドに登録した日付を表示します。ここから開くと地点・コメントもクラウドに保存します。写真・動画は端末に残ります。</p>
       <input id="cloudQuery" type="search" placeholder="クラウドの全ルートを名前で検索" aria-label="クラウドのルート名">
       <div id="cloudRows"></div><button id="cloudMore" hidden>さらに読み込む</button>
     </div>`
   const action=$('accountAction'),rows=$('cloudRows'),more=$('cloudMore')
   const query=$('cloudQuery')
-  let client,owner=null,version=0,offset=0,opening=false,searchTimer
+  let client,share,owner=null,version=0,offset=0,opening=false,searchTimer
   const status=t=>$('accountState').textContent=t
   const uploads=()=>document.querySelectorAll('#localList .cloudUpload').forEach(btn=>btn.hidden=!owner)
   window.addEventListener('routes-refreshed',uploads)
@@ -43,6 +43,24 @@
     offset=0
     if(clearQuery)query.value=''
   }
+  function closeCloudRoute(){
+    demo()
+    opening=false
+    const save=document.querySelector('#routes .store')
+    save.disabled=true
+    save.textContent='GPX / KML を開くと保存できます'
+  }
+  async function savePoints(record,next){
+    const uid=record.user_id
+    if(!owner||owner!==uid||!record.spots_rev)throw Error('クラウドの一覧を更新して開き直してください。')
+    const spots=cloudPoints.clean(next),spots_rev=crypto.randomUUID()
+    const {error,data}=await client.from('ride_routes').update({spots,spots_rev})
+      .eq('id',record.id).eq('user_id',uid).eq('spots_rev',record.spots_rev).select('spots_rev')
+    if(error)throw Error('クラウドに保存できません。通信を確認して再度お試しください。')
+    if(owner!==uid||data?.[0]?.spots_rev!==spots_rev)
+      throw Error('別の画面で変更または削除されました。マイページの「更新」でルートを開き直してください。')
+    Object.assign(record,{spots,spots_rev})
+  }
   function append(record){
     const row=document.createElement('div')
     row.className='cloudRow'
@@ -50,24 +68,61 @@
     const card=routeCard(file)
     card.onclick=()=>{
       try{
+        file.spotCloud={routeId:record.id,items:cloudPoints.clean(record.spots??[]),save:async next=>{
+          await savePoints(record,next)
+          file.spotCloud.items=record.spots
+          showCount()
+        }}
         window.routeLibrary.open(file)
         opening=file
       }catch{ status('ルートを読み込めませんでした。') }
+    }
+    const tools=document.createElement('div')
+    tools.className='cloudTools'
+    const count=document.createElement('small')
+    card.querySelector('.routeInfo').append(count)
+    const showCount=()=>count.textContent='手動地点 '+(record.spots?.length||0)+'件'
+    showCount()
+    const send=document.createElement('button')
+    send.className='shareRoute'
+    send.textContent='共有'
+    send.onclick=()=>share(record)
+    const merge=document.createElement('button')
+    merge.textContent='端末の地点を追加'
+    merge.onclick=async()=>{
+      merge.disabled=true
+      try{
+        const items=await cloudPoints.local(record.xml)
+        if(owner!==record.user_id||!row.isConnected)return
+        const previous=cloudPoints.clean(record.spots??[])
+        const added=items.filter(p=>!previous.some(q=>p.id===q.id||
+          (p.lat===q.lat&&p.lon===q.lon&&p.type===q.type&&p.name===q.name)))
+        if(!added.length)return status('新しく追加できる地点はありません。同じ地点は上書きしません。')
+        if(!confirm('「'+record.name+'」にこの端末の地点とコメントを'+added.length+'件追加しますか？ 既存の地点は上書きしません。'))return
+        await savePoints(record,previous.concat(added))
+        showCount()
+        status('追加しました。クラウドのルートを開いて確認してください。')
+        // A previously opened editor must not overwrite imported points.
+        if(currentFile?.spotCloud?.routeId===record.id)card.click()
+      }catch(e){status(e.message||'地点を取り込めませんでした。')}
+      finally{merge.disabled=false}
     }
     const del=document.createElement('button')
     del.textContent='削除'
     del.className='cloudDelete'
     del.onclick=async()=>{
-      if(!owner||!confirm('「'+file.name+'」をクラウドから削除しますか？ この端末の保存分には影響しません。'))return
+      if(!owner||!confirm('「'+file.name+'」をクラウドから削除しますか？ 地点・コメントと共有リンクも削除します。端末の保存分には影響しません。'))return
       del.disabled=true
       const token=version
       const {error,data}=await client.from('ride_routes').delete().eq('user_id',owner).eq('id',record.id).select('id')
       if(token!==version)return
       del.disabled=false
       if(error||!data?.length)return status('削除できませんでした。更新して確認してください。')
+      if(currentFile?.spotCloud?.routeId===record.id)closeCloudRoute()
       await list()
     }
-    row.append(card,del)
+    tools.append(merge,send,del)
+    row.append(card,tools)
     rows.append(row)
   }
   async function list(again=false){
@@ -79,7 +134,7 @@
     more.hidden=true
     status('クラウドを読み込み中…')
     const term=query.value.trim()
-    const request=client.from('ride_routes').select('id,user_id,name,xml,created_at').eq('user_id',uid)
+    const request=client.from('ride_routes').select('id,user_id,name,xml,created_at,spots,spots_rev').eq('user_id',uid)
     // PostgREST treats * as a wildcard in ILIKE. Escape a literal substring for ~* instead.
     if(term)request.filter('name','imatch',term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&'))
     const {data,error}=await request.order('created_at',{ascending:false}).order('id').range(offset,offset+9)
@@ -109,25 +164,25 @@
     const file=await routeLibrary.get(btn.dataset.name).catch(()=>null)
     if(uid!==owner)return
     if(!file)return status('端末のファイルを開けません。')
-    if(!confirm($('accountName').textContent+' に「'+file.name+'」をコピーします。位置・時刻などを含む元ファイル全体が送信されます。よろしいですか？'))return
+    let spots
+    try{spots=await cloudPoints.local(file.xml)}
+    catch{return status('端末の地点を読み込めないためコピーを中止しました。')}
+    if(uid!==owner)return
+    if(!confirm($('accountName').textContent+' に「'+file.name+'」をコピーします。位置・時刻などを含む元ファイル全体と、同じ経路の手動地点'+spots.length+'件・コメントが送信されます。よろしいですか？'))return
     btn.disabled=true
     status('クラウドへコピー中…')
     // Bind the request to the confirmed account, even if a different tab signs in.
-    const {error}=await client.from('ride_routes').insert({name:file.name,xml:file.xml,user_id:uid})
+    const {error}=await client.from('ride_routes').insert({name:file.name,xml:file.xml,user_id:uid,spots})
     btn.disabled=false
     if(uid!==owner)return
-    if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。':'保存できません。通信とファイルサイズをご確認ください。')
+    if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。地点は「クラウド」から追加できます。':'保存できません。通信とファイルサイズをご確認ください。')
     await list()
   })
   function sessionChanged(session){
     const user=session?.user
     if(owner!==(user?.id||null)){
-      if(opening && currentFile===opening){
-        demo()
-        const save=document.querySelector('#routes .store')
-        save.disabled=true
-        save.textContent='GPX / KML を開くと保存できます'
-      }
+      $('sharePanel').close()
+      if(opening && currentFile===opening)closeCloudRoute()
       opening=false
       reset()
       tab(false)
@@ -186,6 +241,7 @@
       client=window.supabase.createClient(config.url,config.publishableKey,{
         auth:{flowType:'pkce',detectSessionInUrl:true,storageKey:'toge-account-'+new URL(config.url).hostname}
       })
+      share=cloudPoints.manager(client,()=>owner)
       client.auth.onAuthStateChange((event,session)=>sessionChanged(session))
       const {data,error}=await client.auth.getSession()
       if(error)throw error

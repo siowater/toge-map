@@ -16,3 +16,19 @@
 #accountHost details{font-size:12px;padding:8px 10px;background:#eef6fc;border-radius:6px}
 #accountHost summary{cursor:pointer;font-weight:600}
 #accountHost .cloudInfo{display:flex;justify-content:space-between;align-items:center}
+
+#accountHost .cloudRow{flex-wrap:wrap;gap:6px}
+#accountHost .cloudTools{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-end;flex-wrap:wrap}
+#accountHost .cloudTools button{padding:6px 8px;min-height:36px}
+#accountHost .shareRoute,#createShare,#sendShare{background:#056ab0;color:white;border-color:#056ab0}
+#storageLabel:not(:empty){white-space:nowrap;background:#075f93;color:white;border-radius:5px;padding:2px 5px;font-size:11px}
+.sharedMode :is(#addSpot,#copyPoint,#photos){display:none!important}
+#sharePanel{width:min(94vw,420px);max-height:88dvh;color:#183d57;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#sharePanel [hidden],#shareError[hidden]{display:none}
+#sharePanel h2{margin:0;font-size:18px}
+#sharePanel button{min-height:40px}
+#sharePanel #shareName{display:block;margin-top:14px}
+#shareCount,#shareState{color:#365f7c}
+#shareUrl{width:100%;box-sizing:border-box;border:1px solid #9dbacc;border-radius:6px;padding:9px;font-size:16px;margin-bottom:10px}
+#stopShare{color:#91321e;margin-top:18px}
+#shareError{position:fixed;z-index:300;top:12%;left:5%;width:90%;padding:12px;background:white;border:2px solid #a04116;border-radius:8px;box-shadow:0 3px 20px #0003}
