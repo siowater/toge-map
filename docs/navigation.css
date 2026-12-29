@@ -1,0 +1,80 @@
+:root{--bar:66px;--nav-height:calc(var(--bar) + env(safe-area-inset-bottom,0px));--ocean:#0068a9}
+body{padding-bottom:var(--nav-height)}
+html{scroll-padding-bottom:var(--nav-height)}
+#mainNav{
+ position:fixed;inset:auto 0 0;margin:0 auto;z-index:20;
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1200px;
+ height:var(--nav-height);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
+ background:#fff;border-top:1px solid #c8dbe7;box-shadow:0 -3px 12px #173b5809
+}
+body #mainNav button{
+ min-width:0;min-height:0;height:100%;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:4px;border:none;padding:3px 0 0;border-radius:0;
+ font-size:13px;font-weight:600;white-space:nowrap;line-height:1.3;
+ position:relative;background:white;color:#516b7c
+}
+#mainNav button svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+body #mainNav [aria-current=page]{color:var(--ocean);font-weight:bold}
+#mainNav [aria-current=page]::before{content:"";position:absolute;top:-1px;width:58%;max-width:68px;height:3px;border-radius:2px;background:currentColor}
+#mainNav button:focus-visible{outline:2px solid #0069ab;outline-offset:-3px}
+main header{border-bottom:1px solid #d1e0e9;background:white}
+main #help{border:0;font-size:18px;color:#47657a}
+main #open{border-radius:9px;min-height:36px}
+main #saved,body dialog[data-screen] .navProfile{border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;border-radius:24px;color:#075f9e;background:#e6f3fb;padding:7px;min-height:36px;min-width:36px}
+main #saved{order:2}
+main #saved span{padding-right:5px}
+#routePicker{border:0;background:none;min-width:0;display:flex;align-items:center;gap:4px;padding:0;height:30px;font-size:15px;text-align:left;color:#16364d}
+#routePicker svg{flex:none}
+#quickShare{border:0;padding:4px 5px;flex:none;height:30px}
+#quickShare[hidden]{display:none}
+#routes:not([data-screen]) .navProfile,#photoLibrary:not([data-screen]) .navProfile{display:none}
+#routes[data-screen],#photoLibrary[data-screen]{
+ inset:0;margin:auto;border-radius:0;width:100%;max-width:1200px;
+ height:100vh;height:100dvh;max-height:100dvh;scroll-padding-bottom:var(--nav-height);
+ padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(var(--nav-height) + 18px) max(14px,env(safe-area-inset-left));
+ background:#f3f7fa;scrollbar-gutter:auto;overscroll-behavior:contain
+}
+#routes[data-screen]::backdrop,#photoLibrary[data-screen]::backdrop{background:#e6eef3}
+#routes[data-screen] .libraryTop,#photoLibrary[data-screen] .libHead{
+ position:sticky;top:0;z-index:3;background:#f3f7fa;
+ min-height:58px;margin:auto auto 10px;padding:9px 0;border-bottom:1px solid #cddfe9;max-width:720px
+}
+#routes[data-screen] .libraryTop h2,#photoLibrary[data-screen] .libHead h2{margin:0;line-height:1.25;font-size:21px;color:#112f45;min-width:0;overflow-wrap:anywhere}
+#routes[data-screen] .libraryTop form{margin-left:auto}
+#photoLibrary[data-screen] .libHead h2{margin-right:auto}
+#photoLibrary[data-screen] .libBody,#photoLibrary[data-screen] [role=status],#routes[data-screen] #accountHost,#navGuest{max-width:720px;margin-inline:auto}
+#photoLibrary[data-screen] .libAlbum{background:white;border-color:#c6dce9}
+#photoLibrary[data-screen] .libRow input{background:white}
+#photoLibrary[data-screen] .libGrid button{background:white}
+#routes[data-screen]:not([data-guest]) :is(.personalTools,#accountTabs,.authBar),#routes[data-guest] :is(#activityShelf,#localShelf,#cloudShelf,.personalTools,#accountTabs){display:none}
+#navGuest:not([hidden]){padding:24px 18px;border:1px solid #d9e6ef;background:white;border-radius:14px;margin-bottom:16px;line-height:1.65}
+#navGuest strong{font-size:18px}
+#navGuest p{margin:6px 0 18px}
+#routes[data-guest] .authBar{background:none;display:block;padding:0}
+#routes[data-guest] #accountAction{display:block;width:100%;margin-top:6px;background:var(--ocean);color:white;font-size:15px;min-height:46px}
+#atlasDialog[data-screen]{padding-bottom:var(--nav-height)}
+#atlasDialog[data-screen] .atlasHead>div{flex:1}
+#atlasDialog[data-screen] #atlasTitle{font-size:18px}
+#atlasDialog[data-screen] .atlasHead span{display:none}
+#atlasDialog[data-screen] #atlasPens:before{content:"蛍光ペン";font-size:12px;color:#4b667a;font-weight:bold}
+@media(max-width:620px){
+ main #saved span{display:none}
+ body #mainNav button{font-size:12px}
+ #atlasDialog[data-screen] .atlasHead{gap:5px;padding-inline:9px}
+ #atlasDialog[data-screen] .atlasHead button{padding-inline:8px}
+ #atlasDialog[data-screen] #atlasSummary{font-size:12px}
+}
+@media(max-width:380px){
+ body #mainNav button{font-size:11px}
+ #atlasDialog[data-screen] #atlasPens:before{display:none}
+ #routePicker{font-size:13px}
+}
+@media(max-height:690px){
+ :root{--bar:54px}
+ #mainNav button svg{height:20px;width:20px}
+ body #mainNav button{gap:2px;font-size:11px}
+}
+@media(max-height:480px){
+ :root{--bar:42px}
+ body #mainNav button{flex-direction:row;gap:4px}
+}

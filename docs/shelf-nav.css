@@ -1,0 +1,94 @@
+/* The original My Page tabs retain their existing dimensions. */
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost{
+  width:min(100%,720px);margin-inline:auto;color:#264960;line-height:1.5;
+  --shelf-border:1px solid #d5e3ed;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost .cloudInfo{
+  margin:0 0 8px;gap:8px;font-size:16px;color:#112e43;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) .cloudInfo button{
+  border:0;background:transparent;color:#006bad;padding-inline:8px;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost details{
+  padding:0;background:transparent;font-size:13px;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost summary{
+  padding:10px 0;min-height:40px;color:#075f9e;overflow-wrap:anywhere;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost summary::marker{color:#5483a1}
+#routes:is([data-screen="records"],[data-screen="team"]) :is(#bulkPanel,#teamInfo,.singleImport,.cloudRow){
+  border:var(--shelf-border);border-radius:13px;background:white;padding:12px;margin:0 0 10px;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost .cloudRow{
+  gap:8px;padding:12px;border-top:var(--shelf-border);
+}
+#routes:is([data-screen="records"],[data-screen="team"]) .cloudRow .routeCard{
+  flex:1 1 100%;gap:12px;padding:0;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) .routeThumb{
+  width:clamp(68px,21vw,96px);aspect-ratio:1.1;background:#eff6fa;border:none;border-radius:9px;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) .routeName{color:#122f46;font-size:16px}
+#routes:is([data-screen="records"],[data-screen="team"]) .routeInfo{
+  font-size:13px;line-height:1.5;color:#506c7e;font-weight:400;
+}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost button{border-radius:9px}
+#routes:is([data-screen="records"],[data-screen="team"]) #accountHost .cloudTools button{min-height:40px}
+#routes:is([data-screen="records"],[data-screen="team"]) :is(#activityMore,#cloudMore){margin-bottom:14px}
+
+/* Activity shelf */
+#routes[data-screen="records"] #accountHost #atlasOpen,
+#routes[data-screen="records"] #activityShelf .sportFilter:has(+.recordFilters){display:none}
+#routes[data-screen="records"] #activityShelf:not([hidden]){
+  display:flex;flex-direction:column;min-width:0;
+}
+#routes[data-screen="records"] #bulkPanel{order:-2;padding:14px 14px 4px}
+#routes[data-screen="records"] #bulkPanel::before{
+  content:"記録を取り込む";font-size:16px;font-weight:700;color:#112e43;
+}
+#routes[data-screen="records"] #bulkSports>div{grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr))}
+#routes[data-screen="records"] #bulkSports input{accent-color:#006bad}
+#routes[data-screen="records"] #bulkSports label:has(:checked){border-color:#86bace;background:#edf7ff;color:#075483}
+#routes[data-screen="records"] #accountHost #bulkChoose{
+  font-size:15px;background:#006bad;border-color:#006bad;
+}
+#routes[data-screen="records"] #accountHost .singleImport{
+  order:-1;padding:2px 14px;background:white;
+}
+#routes[data-screen="records"] #activityImport{padding:10px}
+#routes[data-screen="records"] #activityShelf .cloudInfo{margin-bottom:3px}
+#routes[data-screen="records"] .recordFilters{
+  display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;
+}
+@media (max-width:374px){
+  #routes[data-screen="records"] .recordFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+#routes[data-screen="records"] #accountHost .recordFilters button{
+  flex:1 0 auto;min-height:36px;padding:6px 9px;border:var(--shelf-border);border-radius:24px;
+  font-size:13px;font-weight:500;color:#183d57;
+}
+#routes[data-screen="records"] #accountHost .recordFilters button[aria-pressed="true"]{
+  background:#006bad;border-color:#006bad;color:white;
+}
+#routes[data-screen="records"] #activityRows .routeInfo{display:flex;align-items:baseline;gap:1px 8px;flex-wrap:wrap}
+#routes[data-screen="records"] #activityRows .routeName{width:100%}
+#routes[data-screen="records"] #activityRows .sportLabel{order:-1;width:100%;font-size:12px}
+#routes[data-screen="records"] #activityRows .routeDistance{font-size:13px}
+#routes[data-screen="records"] #activityRows .routeDate{font-size:11px}
+#routes[data-screen="records"] #accountHost .recordTools{
+  width:100%;min-width:0;border-top:var(--shelf-border);border-radius:0;margin-bottom:-9px;
+}
+#routes[data-screen="records"] .recordTools[open]>*:not(summary){margin:0 0 10px}
+#routes[data-screen="records"] .recordTools .atlasCompare{width:100%}
+#routes[data-screen="records"] #accountHost .recordTools .activityLink{flex:1 1 116px}
+#routes[data-screen="records"] .recordTools .cloudTools .activityDelete{margin-left:auto}
+
+/* Event shelf */
+#routes[data-screen="team"] #eventNew{margin-top:0;font-size:15px;background:#006bad;color:white;border:0}
+#routes[data-screen="team"] #teamInfo{padding-bottom:2px}
+#routes[data-screen="team"] #accountHost #teamInfo p{font-size:13px;line-height:1.6}
+#routes[data-screen="team"] #cloudQuery{margin:2px 0 14px;border:var(--shelf-border);border-radius:10px;min-height:44px}
+#routes[data-screen="team"] #accountHost .eventHeader{font-size:13px;flex-wrap:wrap}
+#routes[data-screen="team"] #accountHost .eventHeader select{min-height:40px;padding:4px 6px}
+#routes[data-screen="team"] #accountHost .eventAlbum{flex:1}
+#routes[data-screen="team"] #accountHost .cloudTools .cloudDelete{font-size:12px}

@@ -1,0 +1,77 @@
+/* Keep all route controls reachable above the fixed tabs, including when
+   location, photos or video need extra rows. The grid may grow on short screens. */
+main,main.clipSync{
+  height:auto;
+  min-height:calc(100vh - var(--nav-height,0px));
+  min-height:calc(100dvh - var(--nav-height,0px));
+  padding-bottom:0;
+}
+main:not(.clipSync){
+  --map-floor:202px;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(var(--map-floor),1fr) auto;
+}
+main:not(.clipSync) #map{min-height:var(--map-floor)}
+main .title{min-height:40px;height:auto;padding-block:3px;background:#fff;border-color:#dbe6ec}
+main #name{white-space:nowrap;min-width:0}
+main #storageLabel:empty{display:none}
+main section{min-width:0;border-top:1px solid #cddce6}
+main .spotsBar{background:white;padding:5px 10px}
+main #split{background:#fff}
+main #split:after{background:#b5cbd8;width:44px}
+main #split:focus-visible{outline:2px solid #056ab0;outline-offset:-2px}
+main .tools{background:white}
+main .mode{border-radius:9px;background:#eaf1f6;padding:3px}
+main .tools .mode button{border:0;border-radius:7px;background:transparent;color:#526b7c;margin:0;min-height:32px}
+main .tools .mode button[aria-pressed=true]{color:#0064a7;background:white;box-shadow:0 1px 4px #14395e29}
+main .stats{background:white;border-color:#dbe5ec}
+main .stats b{color:#0e3450}
+main .readout{flex-wrap:wrap;row-gap:1px}
+@media(max-width:520px){
+  main #profile{height:clamp(96px,17dvh,160px)}
+  main .title{min-height:38px}
+  main #density{font-size:11px;line-height:1.25}
+  main .spotsBar{gap:4px}
+  main .tools{gap:4px}
+  main .tools button,main #reset{white-space:nowrap;padding-inline:clamp(4px,calc(5vw - 12px),10px)}
+}
+@media(max-width:370px){
+  main .title{gap:4px;padding-inline:6px}
+  main #length,main #storageLabel:not(:empty){font-size:10px}
+  main .tools{padding-inline:5px;justify-content:space-between}
+  main #reset{margin-left:0}
+  main .spotsBar{padding-inline:6px}
+  main .spotsBar button{padding-inline:6px}
+}
+@media(max-height:740px){
+  main:not(.clipSync){--map-floor:175px}
+  main .title{min-height:34px;padding-block:2px}
+  main .spotsBar{padding-block:2px}
+  main .tools{height:40px}
+  main #split{height:14px}
+  main .readout{padding-block:2px}
+  main #guide{line-height:1.35;padding:2px 0 4px}
+  main .stats{padding:5px 0}
+}
+@media(max-height:625px){
+  main:not(.clipSync){--map-floor:152px}
+  main:not(.clipSync) #profile{height:96px}
+  main .stats{padding-block:4px}
+  main #guide{font-size:11px}
+  main #map .ride-tools button,main #map .ride-angle{height:36px}
+  main #map .ride-angle{top:49px}
+}
+/* The compact screen keeps a full elevation plot, including the marker strip. */
+@media(max-height:600px) and (max-width:520px){
+  main:not(.clipSync){--map-floor:145px}
+  main .title{min-height:32px;padding-block:0}
+  main #photos,main #activityVideo{padding-block:4px}
+  main .spotsBar{padding-block:1px}
+  main .tools{height:38px}
+  main #split{height:12px}
+  main .readout{padding-block:1px}
+  main #guide{padding:0 2px 1px}
+  main .stats{padding-block:3px}
+  main.clipSync{grid-template-rows:auto auto minmax(134px,1fr) clamp(115px,21dvh,126px) auto}
+  main.clipSync #guide{padding-block:1px}
+}

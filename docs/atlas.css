@@ -20,6 +20,14 @@
 .atlasNotice{position:absolute;top:12px;left:12px;max-width:calc(100% - 80px)}
 #atlasStatus:not(:empty){display:block;padding:8px 12px;background:#fff;border-radius:8px;box-shadow:0 2px 8px #17354426;margin-bottom:6px}
 #atlasPanel{height:min(36dvh,300px);display:flex;flex-direction:column;border-top:1px solid #bfd4e4}
+#atlasPeriod{border-bottom:1px solid #bfd4e4}
+#atlasPeriod .atlasPick{padding-top:0}
+#atlasPanel .atlasPick strong{margin-right:auto}
+#atlasPeriod button[aria-pressed=true],#atlasRange[aria-expanded=true]{background:#075a8b;border-color:#075a8b;color:white}
+#atlasDates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:4px;padding:0 12px 6px}
+#atlasDates input{width:100%;min-width:0;height:42px;border:1px solid #a6bed1;border-radius:6px;background:white;color:inherit;font:16px system-ui;padding:2px}
+#atlasDateError{grid-column:1/-1;color:#a32e0d;margin:0}
+#atlasDateError:empty{display:none}
 #atlasYear{min-width:0;flex:1;height:42px;border:1px solid #a6bed1;background:white;font-size:16px;border-radius:6px;padding:5px;color:inherit}
 #atlasRows{overflow:auto;overscroll-behavior:contain}
 #atlasRows label{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid #dfebf2;overflow-wrap:anywhere}
@@ -36,7 +44,7 @@
 #atlasDialog #atlasPlan[aria-pressed=true]{background:#075beb;color:white;border-color:#075beb}
 #atlasDialog #atlasRide[aria-pressed=true]{background:#ff8b30;color:#362008;border-color:#ed7613}
 @media(max-width:345px){#atlasPens{gap:0}.atlasFoot{padding-inline:6px}}
-@media(max-height:480px){#atlasPanel{position:absolute;z-index:4;inset:0 auto 60px 0;height:auto;width:min(50%,350px);background:white}#atlasHint{display:none}.atlasHead,.atlasFoot{padding-block:4px}}
+
 #atlasBySport{margin-left:auto;color:#075a8b;border-color:#8fbadd}
 #atlasBySport[aria-pressed=true]{background:#075a8b;color:#fff}
 #atlasDialog.atlasBySport .atlasFoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px 8px}
@@ -48,13 +56,49 @@
 #atlasSports button[aria-pressed=false]{background:#ecf0f3;color:#536775;border-style:dashed}
 #atlasSports button[aria-pressed=false]::before{box-sizing:border-box;border:2px solid var(--sport);background:transparent}
 #atlasSports small{display:block;font-size:11px;font-weight:normal}
-@media(max-height:480px) and (min-width:630px){
+@media(max-height:480px) and (min-width:540px){
   #atlasDialog.atlasBySport .atlasFoot{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
-@media(max-height:480px) and (max-width:629px){
-  #atlasDialog.atlasBySport #atlasPanel{bottom:110px}
-}
-@media(max-width:345px),(min-width:630px) and (max-width:680px) and (max-height:480px){
+@media(max-width:345px),(min-width:540px) and (max-width:680px) and (max-height:480px){
   #atlasSports button{font-size:12px}
   #atlasSports button::before{width:8px;height:8px;margin-right:2px}
+}
+#atlasLiveStatus{margin:0;color:#42657e;font-size:12px}
+#atlasRows small,#atlasSports small{margin:0}
+@media(min-width:820px){
+  #atlasPeriod{display:flex;align-items:center}
+  #atlasPeriod .atlasPick{min-width:405px}
+  #atlasDates{flex:1;max-width:540px}
+}
+@media(max-width:389px){
+  #atlasDates,#atlasPeriod .atlasPick{padding-inline:6px}
+  #atlasDates input{font-size:14px}
+  #atlasClearDates{padding-inline:6px}
+}
+@media(max-height:740px){
+  #atlasPanel{height:min(24dvh,150px)}
+  #atlasPeriod .atlasPick,#atlasPanel .atlasPick{padding-block:3px}
+  #atlasHint{display:none}
+  .atlasZoom{gap:2px;top:5px;right:5px}
+}
+@media(max-height:480px) and (min-width:540px){
+  #atlasDialog[open]{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+  #atlasDialog .atlasHead{grid-area:1/1/2/3;padding-block:3px}
+  #atlasPeriod{grid-area:2/1/3/3;display:flex}
+  #atlasDialog .atlasStage{grid-area:3/2/4/3}
+  #atlasPanel{grid-area:3/1/4/2;width:min(42vw,340px);height:auto;min-height:0}
+  #atlasDialog .atlasFoot{grid-area:4/1/5/3;padding-block:4px}
+  #atlasPanel .atlasPick{padding-inline:5px}
+  #atlasPanel .atlasPick strong,#atlasPeriod button{font-size:12px}
+  #atlasPeriod button,#atlasPanel button{padding-inline:6px}
+  #atlasPeriod .atlasPick{padding:0 6px 4px}
+  #atlasDates{flex:1;padding:0 6px 4px 0}
+  #atlasYear{width:100px;font-size:14px}
+  #atlasDates input{font-size:14px}
+}
+.atlasStage{container-type:size}
+@container (max-height:155px){
+  .atlasZoom{display:flex;right:4px;gap:2px}
+  .atlasNotice{top:auto;bottom:2px;left:2px;max-width:100%;font-size:12px}
+  #atlasStatus:not(:empty){padding:4px 6px}
 }

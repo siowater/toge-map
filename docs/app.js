@@ -53,7 +53,8 @@ const split=el('split')
 function resize(h){
   const graph=el('profile')
   if(!h&&!graph.style.height)return
-  const limit=graph.offsetHeight+el('map').offsetHeight-202
+  const map=el('map')
+  const limit=graph.offsetHeight+map.offsetHeight-(parseFloat(getComputedStyle(map).minHeight)||202)
   graph.style.height=Math.max(96,Math.min(limit,h||graph.offsetHeight))+'px'
 }
 let origin

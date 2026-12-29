@@ -108,7 +108,7 @@
     card.onclick=()=>{
       if(viewer!==owner||!row.isConnected)return
       try{
-        file.spotCloud={routeId:record.id,items:cloudPoints.clean(record.spots??[]),save:async next=>{
+        file.spotCloud={routeId:record.id,share:()=>{if(owner===viewer)share(record)},items:cloudPoints.clean(record.spots??[]),save:async next=>{
           await savePoints(record,next,viewer)
           file.spotCloud.items=record.spots
           showCount()
@@ -269,6 +269,7 @@
     $('myAlbumsButton').hidden=!owner
     $('myPlacesButton').hidden=!owner
     window.myPlaces.setUser(client,owner)
+    window.dispatchEvent(new CustomEvent('toge-session',{detail:!!owner}))
   }
   action.onclick=async()=>{
     action.disabled=true

@@ -8,22 +8,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/ol.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="spots.css?v=events2">
 <link rel="stylesheet" href="photos.css?v=events2"><link rel="stylesheet" href="video.css?v=sync1"><link rel="stylesheet" href="mypage.css?v=tabs1"><link rel="stylesheet" href="account.css?v=events2">
-<link rel="stylesheet" href="atlas.css?v=sport1"><link rel="stylesheet" href="places.css?v=atlas1">
+<link rel="stylesheet" href="atlas.css?v=period1"><link rel="stylesheet" href="places.css?v=atlas1">
 <link rel="stylesheet" href="history.css?v=sport1">
 <link rel="stylesheet" href="sports.css?v=sport1">
 <link rel="stylesheet" href="ride-copy.css?v=2">
 <link rel="stylesheet" href="library.css?v=2">
 <link rel="stylesheet" href="share-images.css?v=1">
+<link rel="stylesheet" href="navigation.css?v=1">
+<link rel="stylesheet" href="route-nav.css?v=1">
+<link rel="stylesheet" href="shelf-nav.css?v=1">
 <body>
 <main>
 <header>
 <h1><svg viewBox="0 0 46 34" width="44" aria-hidden="true"><path fill="#72af18" d="M0 29 15 6 31 29Z"/><path stroke="white" stroke-width="2" fill="#0863ad" d="M8 30 29 1 47 30Z"/><path fill="none" stroke="white" stroke-width="3" d="M20 31Q36 26 26 23T30 14"/></svg>峠マップ</h1>
 <button id="open"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19V5H9L12 8H21V11M3 19L6 11H23L20 19Z"/></svg>GPX / KML</button>
 <input type="file" id="file" hidden accept=".gpx,.kml,application/vnd.google-earth.kml+xml,application/gpx+xml,application/xml,text/xml">
-<button id="saved">マイページ</button>
+
 <button id="help" aria-label="使い方">?</button>
+<button id="saved" aria-label="マイページ" title="マイページ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/></svg><span>マイページ</span></button>
 </header>
-<div class="title"><strong id="name"></strong><small id="badge">サンプル・標高は仮</small><span id="length"></span><button id="photos" aria-label="ライド写真・動画"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>写真・動画<span id="photoCount"></span></button><button id="activityVideo" hidden>▶ 動画を選ぶ</button></div>
+<div class="title"><button id="routePicker" aria-label="保存したルートを開く"><strong id="name"></strong><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="badge">サンプル・標高は仮</small><span id="length"></span><button id="quickShare" hidden aria-label="計画ルートを共有"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M7 9H4V21H20V9H17M12 15V2M7 7L12 2 17 7"/></svg></button><button id="photos" aria-label="ライド写真・動画"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>写真・動画<span id="photoCount"></span></button><button id="activityVideo" hidden>▶ 動画を選ぶ</button></div>
 <div id="map"></div>
 <div id="videoDock" hidden></div>
 <section>
@@ -53,10 +57,11 @@
 <div id="shareError" role="alert" hidden>共有ルートを開けません。リンクの有効性と通信を確認してください。<button id="shareDismiss">閉じる</button></div>
 <div id="toast" role="status" hidden></div>
 <dialog><form method="dialog"><button>閉じる</button></form><h2>峠マップの使い方</h2>
+<p>下のメニューで「ルート」「走破地図」「記録」「アルバム」「チーム」を切り替えます。右上の人型ボタンがマイページです。ルート名を押すと保存済みのルートを選べます。地図上の「写真・動画」は端末用、下の「アルバム」はクラウド用です。</p>
 <p>「GPX / KML」で端末のファイルを開きます。GPXのトラック・ルートと、KMLの線・軌跡に対応します。「マイページ」の「この端末」で保存を選んだファイルだけ、この端末のブラウザに残ります。「計画ルートに保存」でファイルと手動地点・コメントをクラウドにコピーできます。クラウドから開いたルートの地点は保存時にクラウドへ反映します。端末版と自動同期はしません。サイトデータを削除すると消えるため元ファイルは保管してください。</p>
 <p>実際に走ったGPXを開いて、ログイン済みのマイページで「走行記録」→「走行記録として保存」を選ぶと、自分だけが読める記録になります。計画ルートとの関連は任意で、後から変更・解除できます。計画を削除しても記録は残ります。走行日はGPXの最初の有効な時刻を端末の現地時間で表示します。記録を開くと「動画を選ぶ」から撮影区間を確認できます。</p>
 <p>過去の記録をまとめて追加するには、ログイン後に「走行記録」→「走行記録をまとめて取り込む」を選びます。自転車・ランニング・ウォーキング・登山のうち、取り込みたい種目を選べます。GPX、GPS付きのFIT、これらが入ったZIPに対応しています。GPXの種目が分からない場合は「未分類」になります。種目は保存後にも一覧で変更できます。FITは位置・標高・時刻をGPXに変換します。既存の記録と同じデータはスキップします。端末の画面を開いたままお待ちください。</p>
-<p>「走行記録」→「走った道を重ねる」で、保存した走行記録をまとめて表示します。同じ道を走った記録が重なるほど色が濃くなります。「種目別」で色分けと種目の絞り込み、「記録を選ぶ」で年や記録の絞り込みができます。計画を関連付けた記録では「計画と実走を比較」で青の計画線とオレンジの走行線を切り替えられます。</p>
+<p>下の「走破地図」で保存した走行記録をまとめて表示します。初期色はルートと同じ青です。「種目別」で色分けと種目の絞り込み、地図の上で「今年」や「期間指定」を選べます。「記録を選ぶ」で個別の記録を絞り込めます。計画を関連付けた記録では「計画と実走を比較」で青の計画線とオレンジの走行線を切り替えられます。</p>
 <p>「走行記録」か「計画ルート」で「イベントを作る」を選ぶと、表示用の経路を作れます。時刻・元の地点・写真は含みません。自宅付近などは始点と終点からの距離を指定して省けます。「チーム」からコースなしでも作成できます。</p>
 <p>「マイスポット」は自分専用です。走行記録で「＋ マイスポット」を押して地図をタップするか、保存済みの手動地点から「マイスポットにも登録」を選びます。ほかのコースでも約100m以内の地点が地図と標高グラフに表示されます。元の手動地点は独立して残り、そのコースの共有対象になります。</p>
 <p>マイページの「計画ルート」から「端末の地点を追加」で以前の地点を取り込めます。「共有」→「写真を選ぶ」で「自分の写真」から5枚まで添付し、LINEなどでリンクを送れます。受け取った人はログインせずに地図と写真を開けます。リンクは作成時点の内容です。「共有を停止」で新たな閲覧を止められます。</p>
@@ -180,5 +185,6 @@
 <div id="photoActions"><button id="photoDelete">削除</button><button id="photoSave">コメントを保存</button></div>
 <p id="photoError" role="alert"></p>
 </dialog>
-<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=sport1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=events2"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=events2"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=atlas1"></script><script src="cloud-config.js"></script><script src="library.js?v=3"></script><script src="team.js?v=events2"></script><script src="share-images.js?v=1"></script><script src="sharing.js?v=photo1"></script><script src="atlas.js?v=sport1"></script><script src="sports.js?v=sport1"></script><script src="ride-files.js?v=sport1"></script><script src="history.js?v=sport1"></script><script src="ride-copy.js?v=2"></script><script src="activities.js?v=events2"></script><script src="account.js?v=events2"></script>
+<script src="vendor/ol.js"></script><script src="sample.js"></script><script src="map.js?v=focus1"></script><script src="profile.js?v=sync1"></script><script src="elevation.js"></script><script src="terrain.js"></script><script src="backup.js?v=mypage1"></script><script src="route-card.js?v=sport1"></script><script src="routes.js?v=rides1"></script><script src="nearby.js"></script><script src="demo-spots.js"></script><script src="gpx.js"></script><script src="export.js"></script><script src="spots.js?v=events2"></script><script src="places.js?v=atlas1"></script><script src="next.js"></script><script src="photo-store.js"></script><script src="vendor/exifr.js"></script><script src="photo-codec.js"></script><script src="photos.js?v=events2"></script><script src="video-time.js?v=sync1"></script><script src="video.js?v=sync1"></script><script src="app.js?v=menu1"></script><script src="cloud-config.js"></script><script src="library.js?v=3"></script><script src="team.js?v=events2"></script><script src="share-images.js?v=1"></script><script src="sharing.js?v=photo1"></script><script src="atlas.js?v=period1"></script><script src="sports.js?v=sport1"></script><script src="ride-files.js?v=sport1"></script><script src="history.js?v=sport1"></script><script src="ride-copy.js?v=2"></script><script src="activities.js?v=events2"></script><script src="account.js?v=menu1"></script>
+<script src="shelf-nav.js?v=1"></script><script src="navigation.js?v=2"></script>
 </body></html>
