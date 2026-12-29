@@ -15,10 +15,11 @@
   host.innerHTML=`
     <div class="authBar"><span id="accountName">接続を確認中…</span><button id="accountAction" disabled>Googleでログイン</button></div>
     <p id="accountState" role="status"></p>
-    <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">クラウド</button></div>
+    <div id="accountTabs" hidden><button id="localTab">この端末</button><button id="cloudTab">計画ルート</button><button id="activityTab">走行記録</button></div>
+    <div id="activityShelf" hidden></div>
     <div id="cloudShelf" hidden>
-      <div class="cloudInfo"><strong>自分のルート</strong><button id="cloudRefresh">更新</button></div>
-      <p>クラウドに登録した日付を表示します。ここから開くと地点・コメントもクラウドに保存します。写真・動画は端末に残ります。</p>
+      <div class="cloudInfo"><strong>自分の計画ルート</strong><button id="cloudRefresh">更新</button></div>
+      <p>「この端末」でファイルを保存し、一覧の「計画ルートに保存」でクラウドへコピーできます。ここから開くと地点・コメントもクラウドに保存します。写真・動画は端末に残ります。</p>
       <input id="cloudQuery" type="search" placeholder="クラウドの全ルートを名前で検索" aria-label="クラウドのルート名">
       <div id="cloudRows"></div><button id="cloudMore" hidden>さらに読み込む</button>
     </div>`
@@ -28,10 +29,26 @@
   const status=t=>$('accountState').textContent=t
   const uploads=()=>document.querySelectorAll('#localList .cloudUpload').forEach(btn=>btn.hidden=!owner)
   window.addEventListener('routes-refreshed',uploads)
-  function tab(cloud){
-    $('localShelf').hidden=cloud
+  const activities=createActivities(()=>client,()=>owner,status,file=>{
+    routeLibrary.open(file)
+    opening=file
+  },closeCloudRoute)
+  $('activityTab').onclick=()=>{
+    if(!owner)return
+    reset()
+    tab(false,true)
+    activities.list()
+  }
+  window.addEventListener('library-open',()=>{
+    if(owner&&!$('activityShelf').hidden)activities.list()
+  })
+  function tab(cloud,activity=false){
+    if(!activity)activities.reset()
+    $('activityShelf').hidden=!activity
+    $('activityTab').setAttribute('aria-pressed',activity)
+    $('localShelf').hidden=cloud||activity
     $('cloudShelf').hidden=!cloud
-    $('localTab').setAttribute('aria-pressed',!cloud)
+    $('localTab').setAttribute('aria-pressed',!cloud&&!activity)
     $('cloudTab').setAttribute('aria-pressed',cloud)
     status('')
   }
@@ -64,7 +81,7 @@
   function append(record){
     const row=document.createElement('div')
     row.className='cloudRow'
-    const file={name:record.name,xml:record.xml,createdAt:record.created_at}
+    const file={planOwner:record.user_id,name:record.name,xml:record.xml,createdAt:record.created_at}
     const card=routeCard(file)
     card.onclick=()=>{
       try{
@@ -168,14 +185,14 @@
     try{spots=await cloudPoints.local(file.xml)}
     catch{return status('端末の地点を読み込めないためコピーを中止しました。')}
     if(uid!==owner)return
-    if(!confirm($('accountName').textContent+' に「'+file.name+'」をコピーします。位置・時刻などを含む元ファイル全体と、同じ経路の手動地点'+spots.length+'件・コメントが送信されます。よろしいですか？'))return
+    if(!confirm($('accountName').textContent+' に「'+file.name+'」を計画ルートとしてコピーします。位置・時刻などを含む元ファイル全体と、同じ経路の手動地点'+spots.length+'件・コメントが送信されます。よろしいですか？'))return
     btn.disabled=true
     status('クラウドへコピー中…')
     // Bind the request to the confirmed account, even if a different tab signs in.
     const {error}=await client.from('ride_routes').insert({name:file.name,xml:file.xml,user_id:uid,spots})
     btn.disabled=false
     if(uid!==owner)return
-    if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。地点は「クラウド」から追加できます。':'保存できません。通信とファイルサイズをご確認ください。')
+    if(error)return status(error.code==='23505'?'同名のファイルがあり、上書きしていません。地点は「計画ルート」から追加できます。':'保存できません。通信とファイルサイズをご確認ください。')
     await list()
   })
   function sessionChanged(session){

@@ -32,3 +32,18 @@
 #shareUrl{width:100%;box-sizing:border-box;border:1px solid #9dbacc;border-radius:6px;padding:9px;font-size:16px;margin-bottom:10px}
 #stopShare{color:#91321e;margin-top:18px}
 #shareError{position:fixed;z-index:300;top:12%;left:5%;width:90%;padding:12px;background:white;border:2px solid #a04116;border-radius:8px;box-shadow:0 3px 20px #0003}
+
+#accountTabs button{padding:7px 3px;min-height:40px}
+.activityMode :is(#photos,#addSpot,#copyPoint){display:none!important}
+#activityVideo{font-size:12px;padding:5px 7px;white-space:nowrap}
+#activityImport{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:12px;background:#eef6fc;border-radius:8px}
+#activitySource{overflow-wrap:anywhere}
+#activityShelf select{font:16px system-ui;border:1px solid #b1cadb;border-radius:6px;background:white;color:#183d57;min-width:0;max-width:100%;min-height:40px;padding:6px}
+#activitySave{background:#056ab0;color:white}
+#activitySave:disabled{color:#456176;background:#f7fafc}
+#activityShelf .activityLink{flex:1}
+#activityShelf .activityDelete{border:0;color:#91321e}
+#activityShelf .routeThumb path{stroke:#c54e0d}
+#activityMore{width:100%}
+#activityShelf button:disabled{opacity:.6}
+@media(max-width:370px){#activityShelf .activityLink{flex:1 1 100%}}

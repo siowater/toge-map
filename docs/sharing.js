@@ -5,12 +5,16 @@
   const label=document.createElement('small')
   label.id='storageLabel'
   $('length').before(label)
+  $('activityVideo').onclick=()=>$('videoFile').click()
   let pageVersion=0,switching=false
   window.addEventListener('toge-route',({detail})=>{
     pageVersion++
-    const shared=!!detail&&!detail.save
+    const activity=!!detail?.activityId
+    const shared=!!detail&&!detail.save&&!activity
+    $('activityVideo').hidden=!activity
+    document.body.classList.toggle('activityMode',activity)
     document.body.classList.toggle('sharedMode',shared)
-    label.textContent=shared?'共有・閲覧用':detail?'クラウド':''
+    label.textContent=activity?'走行記録・非公開':shared?'共有・閲覧用':detail?'クラウド':''
     if(!shared&&!switching&&location.hash.startsWith('#share='))history.replaceState(null,'',location.pathname)
   })
 

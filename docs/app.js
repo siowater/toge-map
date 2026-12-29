@@ -202,9 +202,14 @@ el('reset').onclick=()=>{a=b=null;render()}
 el('open').onclick=()=>el('file').click()
 let currentFile=null
 function openFile(file){
-  let waypoints=[]
-  const list=parseRoute(file.xml,items=>{waypoints=items})
+  let waypoints=[],gpx=false
+  const list=parseRoute(file.xml,items=>{waypoints=items;gpx=true})
   loadRoute(list,file.name,false,waypoints,file.spotCloud)
+  // Use the displayed track's segmented distance. Never infer intent from timestamps.
+  file.activityInfo=gpx?{
+    distance_m:list[list.length-1].d,
+    started_at:list.find(p=>Number.isFinite(p.time))?.time??null
+  }:null
   currentFile=file
 }
 el('file').onchange=async e=>{
@@ -280,4 +285,4 @@ const album=createPhotoAlbum(mapView,spots,p=>{
 createGpxExport(()=>({points,items:facilities,title:el('name').textContent,demo:!currentFile}))
 el('demo').onclick=()=>{dialog.close();demo()}
 demo()
-createRoutes(()=>currentFile,openFile,notify)
+createRoutes(()=>currentFile?.activityId?null:currentFile,openFile,notify)

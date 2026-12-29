@@ -110,7 +110,7 @@ window.createRoutes = function (getCurrent, openRoute, notify) {
       upload.hidden = true
       upload.className = 'cloudUpload'
       upload.dataset.name = name
-      upload.textContent = 'クラウドに保存'
+      upload.textContent = '計画ルートに保存'
       const remove = document.createElement('button')
       remove.className = 'localRemove'
       remove.textContent = '削除'
@@ -233,8 +233,10 @@ window.createRoutes = function (getCurrent, openRoute, notify) {
     const current = getCurrent()
     save.disabled = busy || !current
     save.textContent = current ? '「'+current.name+'」を保存' : 'GPX / KML を開くと保存できます'
+    if(currentFile?.activityId)save.textContent='走行記録はクラウドで管理しています'
     search.value = ''
     modal.showModal()
+    window.dispatchEvent(new Event("library-open"))
     modal.scrollTop = 0
     if (!busy) {
       list.replaceChildren()
