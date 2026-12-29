@@ -1,0 +1,18 @@
+#accountHost{font-size:13px;color:#375d75}
+#accountHost .authBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf6fc;padding:8px;border-radius:7px}
+#accountName{overflow-wrap:anywhere;min-width:0}
+#accountHost button{font-size:13px}
+#accountAction{flex:none}
+#accountTabs{display:flex;gap:4px;margin-top:8px}
+#accountTabs[hidden],#accountHost [hidden]{display:none}
+#accountTabs button{flex:1}
+#accountTabs [aria-pressed=true]{background:#065f9f;color:white}
+#accountHost p{font-size:12px;line-height:1.45;margin:8px 0}
+#accountState:empty{display:none}
+#accountHost .cloudRow{display:flex;align-items:center;gap:8px;border-top:1px solid #d8e5ed;padding:8px 0}
+#accountHost .cloudDelete{color:#91321e;border:0;padding:5px}
+#cloudQuery{font:16px system-ui;width:100%;padding:9px 12px;border-radius:7px;border:1px solid #b1cadb}
+#cloudMore{width:100%}
+#accountHost details{font-size:12px;padding:8px 10px;background:#eef6fc;border-radius:6px}
+#accountHost summary{cursor:pointer;font-weight:600}
+#accountHost .cloudInfo{display:flex;justify-content:space-between;align-items:center}
